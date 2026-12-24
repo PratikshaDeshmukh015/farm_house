@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { bookingAPI, farmhouseAPI, discountAPI } from '../api/axiosInstance';
 import './BookingPage.css';
 
-// Default Fallback Farmhouse if API isn't loaded yet
 const DEFAULT_FARMHOUSE = {
   id: 1,
   name: 'Whispering Pines Luxury Farmhouse',
@@ -16,141 +15,127 @@ const DEFAULT_FARMHOUSE = {
   rating: 4.9,
   reviewsCount: 128,
   imageUrl: 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=1200&auto=format&fit=crop&q=80',
-  gallery: [
-    'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=800&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?w=800&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1613977257363-707ba9348227?w=800&auto=format&fit=crop&q=80'
-  ]
 };
 
-// Section 3: Select Facilities Catalog
 const FACILITIES_LIST = [
   {
     id: 'pool',
     icon: '🏊‍♂️',
     title: 'Swimming Pool',
-    tagline: 'Pool access',
+    tagline: 'Private Pool Access',
     desc: 'Crystal clear temperature-controlled private pool with poolside loungers & floats.',
     price: 1200,
     unit: 'flat rate',
-    badge: 'Popular'
+    badge: 'Popular',
+    image: 'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?w=600&auto=format&fit=crop&q=80',
   },
   {
     id: 'dining',
     icon: '🍽️',
-    title: 'Food & Dining',
-    tagline: 'Meal options',
-    desc: 'Farm-to-table organic breakfast, lunch, high tea & delicious chef-curated dinner buffet.',
+    title: 'Food and Dining',
+    tagline: 'Farm-to-Table Meals',
+    desc: 'Organic breakfast, lunch, high tea & chef-curated dinner buffet.',
     price: 1800,
     unit: 'per guest',
-    badge: 'Organic'
+    badge: 'Organic',
+    image: 'https://images.unsplash.com/photo-1555244162-803834f70033?w=600&auto=format&fit=crop&q=80',
   },
   {
     id: 'dj',
     icon: '🎵',
-    title: 'DJ & Music',
-    tagline: 'Entertainment',
-    desc: 'High-output 2000W Bluetooth sound system, party laser lighting & karaoke microphones.',
+    title: 'DJ and Music',
+    tagline: 'Sound & Lighting',
+    desc: '2000W Bluetooth sound system, party laser lighting & karaoke microphones.',
     price: 2500,
     unit: 'per session',
-    badge: 'Party'
+    badge: 'Party',
+    image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&auto=format&fit=crop&q=80',
   },
   {
     id: 'bonfire',
     icon: '🔥',
     title: 'Bonfire',
-    tagline: 'Evening activity',
-    desc: 'Lawn campfire under starry skies with aromatic wood logs and toasted marshmallows.',
+    tagline: 'Evening Campfire',
+    desc: 'Lawn campfire under starry skies with aromatic wood logs & marshmallows.',
     price: 900,
     unit: 'flat rate',
-    badge: 'Cozy'
+    badge: 'Cozy',
+    image: 'https://images.unsplash.com/photo-1475483768296-6163e08872a1?w=600&auto=format&fit=crop&q=80',
   },
   {
     id: 'bbq',
     icon: '🍢',
     title: 'Live Lawn BBQ',
-    tagline: 'Grill master',
-    desc: 'Open-air charcoal grill master with marinated paneer/chicken skewers and artisan dips.',
+    tagline: 'Private Grill Master',
+    desc: 'Open-air charcoal grill master with marinated skewers and artisan dips.',
     price: 1500,
     unit: 'per setup',
-    badge: 'Gourmet'
+    badge: 'Gourmet',
+    image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=600&auto=format&fit=crop&q=80',
   },
   {
     id: 'cinema',
     icon: '🎬',
     title: 'Starlight Cinema',
-    tagline: 'Outdoor movie',
-    desc: '150-inch lawn projection screen with plush bean bags and unlimited gourmet popcorn.',
+    tagline: 'Outdoor Movie Night',
+    desc: '150-inch lawn projection screen with plush bean bags and gourmet popcorn.',
     price: 1400,
     unit: 'per night',
-    badge: 'Unique'
-  }
+    badge: 'Unique',
+    image: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600&auto=format&fit=crop&q=80',
+  },
 ];
 
-// Booking Types
 const BOOKING_TYPES = [
   {
     id: 'DAY_PICNIC',
     label: 'Day Picnic',
     icon: '☀️',
-    badge: '09:00 AM - 05:00 PM',
-    tag: 'Day Picnic (8 Hours)',
+    badge: '09:00 AM – 05:00 PM',
     defaultCheckInTime: '09:00',
     defaultCheckOutTime: '17:00',
     rateMultiplier: 0.60,
     timeSlotBackend: 'AM',
-    description: 'Perfect for family get-togethers, team outings and daytime pool fun.'
+    description: 'Ideal for daytime pool gatherings, family picnics, and team retreats.',
   },
   {
     id: 'NIGHT_STAY',
     label: 'Night Stay',
     icon: '🌙',
-    badge: '06:00 PM - 09:00 AM',
-    tag: 'Night Stay (Overnight)',
+    badge: '06:00 PM – 09:00 AM',
     defaultCheckInTime: '18:00',
     defaultCheckOutTime: '09:00',
     rateMultiplier: 0.75,
     timeSlotBackend: 'PM',
-    description: 'Cozy overnight retreat with bonfire, star gazing and morning birdsong.'
+    description: 'Cozy overnight retreat with bonfire, stargazing, and morning birdsong.',
   },
   {
     id: 'FULL_DAY',
     label: 'Full Day & Night',
     icon: '🌟',
     badge: '24 Hours Luxury',
-    tag: 'Full 24-Hour Stay',
     defaultCheckInTime: '12:00',
     defaultCheckOutTime: '11:00',
     rateMultiplier: 1.00,
     timeSlotBackend: 'FULL_DAY',
-    description: 'The ultimate luxury estate experience from noon to late morning next day.'
-  }
+    description: 'Complete 24-hour luxury estate experience with full private access.',
+  },
 ];
 
-// Payment Methods
 const PAYMENT_METHODS = [
   { id: 'UPI', name: 'UPI Instant Pay', icon: '📱', desc: 'Google Pay, PhonePe, Paytm, BHIM' },
   { id: 'CARD', name: 'Credit / Debit Card', icon: '💳', desc: 'Visa, MasterCard, RuPay, Amex' },
   { id: 'NET_BANKING', name: 'Net Banking', icon: '🏦', desc: 'All Major Indian Banks' },
-  { id: 'RAZORPAY', name: 'Razorpay Gateway', icon: '⚡', desc: 'One-click checkout & EMI' }
+  { id: 'RAZORPAY', name: 'Razorpay Gateway', icon: '⚡', desc: 'One-click checkout & EMI' },
 ];
 
-// Quick Suggestion Pills for Special Requests
 const SPECIAL_REQUEST_SUGGESTIONS = [
   '🎂 Birthday Celebration Decor',
   '🍾 Romantic Anniversary Setup',
-  '🌱 Pure Jain/Satvik Meals',
-  '🐶 Pet Friendly Accommodations',
+  '🌱 Pure Jain / Satvik Meals',
+  '🐶 Pet-Friendly Setup',
   '👶 Baby Cot & High Chair',
-  '🪵 Extra Bonfire Logs'
-];
-
-// Curated Discount Offers
-const AVAILABLE_COUPONS = [
-  { code: 'NATURE10', percent: 10, title: 'Nature Escape', description: 'Flat 10% off on all stays' },
-  { code: 'POOL20', percent: 20, title: 'Pool Party Special', description: 'Flat 20% off with pool facilities' },
-  { code: 'WEEKEND15', percent: 15, title: 'Weekend Getaway', description: 'Flat 15% off for weekend dates' }
+  '🪵 Extra Bonfire Logs',
 ];
 
 function toDateString(d) {
@@ -160,75 +145,101 @@ function toDateString(d) {
   return `${y}-${m}-${day}`;
 }
 
+function formatReadableDate(dateStr) {
+  if (!dateStr) return '—';
+  const dt = new Date(`${dateStr}T00:00:00`);
+  return dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function daysUntilExpiry(validTo) {
+  if (!validTo) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const exp = new Date(`${validTo}T00:00:00`);
+  const diff = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+  return diff;
+}
+
+function slotsConflict(existingSlot, requestedSlot) {
+  const norm = (s) => {
+    if (!s) return 'FULL_DAY';
+    const u = s.toUpperCase();
+    if (u === 'AM' || u === 'DAY') return 'DAY';
+    if (u === 'PM' || u === 'NIGHT') return 'NIGHT';
+    return 'FULL_DAY';
+  };
+  const a = norm(existingSlot);
+  const b = norm(requestedSlot);
+  if (a === 'FULL_DAY' || b === 'FULL_DAY') return true;
+  return a === b;
+}
+
 export default function BookingPage({ user }) {
   const { farmhouseId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
+
+  const activeFarmhouseId = useMemo(() => Number(farmhouseId) || 1, [farmhouseId]);
 
   // Farmhouse Data
   const [farmhouse, setFarmhouse] = useState(DEFAULT_FARMHOUSE);
-  const [loadingEstate, setLoadingEstate] = useState(false);
+  const [loadingEstate, setLoadingEstate] = useState(true);
 
-  // Layout preference: 'single' (Single-page) or 'multi' (Multi-step)
-  const [layoutStyle, setLayoutStyle] = useState('single');
   const [currentStep, setCurrentStep] = useState(1);
 
   // Dates Setup
   const today = useMemo(() => new Date(), []);
-  const tomorrow = useMemo(() => {
+  const todayStr = useMemo(() => toDateString(today), [today]);
+  const tomorrowStr = useMemo(() => {
     const t = new Date();
     t.setDate(t.getDate() + 1);
-    return t;
+    return toDateString(t);
   }, []);
 
-  // ----------------------------------------------------
   // Section 1: Guest Information
-  // ----------------------------------------------------
   const [fullName, setFullName] = useState(user?.name || '');
   const [emailAddress, setEmailAddress] = useState(user?.email || '');
   const [mobileNumber, setMobileNumber] = useState(user?.mobile || user?.phone || '');
-  const [guestCount, setGuestCount] = useState(4);
   const [bookingType, setBookingType] = useState('FULL_DAY');
 
-  // ----------------------------------------------------
-  // Section 2: Booking Details
-  // ----------------------------------------------------
-  const [checkInDate, setCheckInDate] = useState(toDateString(today));
-  const [checkOutDate, setCheckOutDate] = useState(toDateString(tomorrow));
+  // Section 2: Booking Details & Calendar
+  const [checkInDate, setCheckInDate] = useState(todayStr);
+  const [checkOutDate, setCheckOutDate] = useState(tomorrowStr);
   const [checkInTime, setCheckInTime] = useState('12:00');
   const [checkOutTime, setCheckOutTime] = useState('11:00');
-  const [adults, setAdults] = useState(3);
-  const [children, setChildren] = useState(1);
+  const [adults, setAdults] = useState(2);
+  const [children, setChildren] = useState(0);
+  const guestCount = adults + children;
 
-  // Live Availability State
+  // Calendar month & booked slots
+  const [calendarMonth, setCalendarMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
+  const [bookedSlots, setBookedSlots] = useState([]);
   const [isCheckingAvailability, setIsCheckingAvailability] = useState(false);
   const [isAvailable, setIsAvailable] = useState(true);
-  const [availabilityMessage, setAvailabilityMessage] = useState('Dates are open and ready for reservation');
+  const [availabilityMessage, setAvailabilityMessage] = useState('Checking live availability...');
 
-  // ----------------------------------------------------
   // Section 3: Selected Facilities
-  // ----------------------------------------------------
   const [selectedFacilities, setSelectedFacilities] = useState({
-    pool: true,
+    pool: false,
     dining: false,
     dj: false,
-    bonfire: true,
+    bonfire: false,
     bbq: false,
-    cinema: false
+    cinema: false,
   });
 
-  // ----------------------------------------------------
-  // Section 4: Payment Details
-  // ----------------------------------------------------
+  // Section 4: Dynamic Discounts & Payment
+  const [availableOffers, setAvailableOffers] = useState([]);
+  const [loadingOffers, setLoadingOffers] = useState(true);
+  const [couponCode, setCouponCode] = useState(searchParams.get('code') || '');
+  const [appliedDiscount, setAppliedDiscount] = useState(null);
+  const [discountError, setDiscountError] = useState('');
+  const [discountSuccessMsg, setDiscountSuccessMsg] = useState('');
+  const [validatingCoupon, setValidatingCoupon] = useState(false);
+
   const [paymentMethod, setPaymentMethod] = useState('UPI');
   const [specialRequests, setSpecialRequests] = useState('');
-  const [couponCode, setCouponCode] = useState(searchParams.get('code') || 'NATURE10');
-  const [appliedCoupon, setAppliedCoupon] = useState({
-    code: 'NATURE10',
-    percent: 10,
-    title: 'Nature Escape'
-  });
-  const [couponError, setCouponError] = useState('');
 
   // Submission / Modal States
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -237,192 +248,385 @@ export default function BookingPage({ user }) {
   const [confirmedBookingData, setConfirmedBookingData] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Synchronize times when booking type changes
-  const handleBookingTypeChange = (typeId) => {
-    setBookingType(typeId);
-    const bt = BOOKING_TYPES.find(b => b.id === typeId);
-    if (bt) {
-      setCheckInTime(bt.defaultCheckInTime);
-      setCheckOutTime(bt.defaultCheckOutTime);
-      // For Day picnic, checkout date is same as check-in date
-      if (typeId === 'DAY_PICNIC') {
-        setCheckOutDate(checkInDate);
-      } else if (checkOutDate <= checkInDate) {
-        const nextDay = new Date(checkInDate);
-        nextDay.setDate(nextDay.getDate() + 1);
-        setCheckOutDate(toDateString(nextDay));
-      }
+  // Sync user info if user logs in
+  useEffect(() => {
+    if (user) {
+      setFullName((prev) => prev || user.name || '');
+      setEmailAddress((prev) => prev || user.email || '');
+      setMobileNumber((prev) => prev || user.mobile || user.phone || '');
     }
-  };
+  }, [user]);
 
-  // Keep total guest count aligned with adults + children
+  // Fetch Farmhouse details
   useEffect(() => {
-    setGuestCount(adults + children);
-  }, [adults, children]);
-
-  // Load Farmhouse data
-  useEffect(() => {
+    let cancelled = false;
     const fetchEstate = async () => {
-      const activeId = farmhouseId || '1';
       try {
         setLoadingEstate(true);
-        const res = await farmhouseAPI.getFarmHouseById(activeId);
-        if (res.data?.success && res.data.farmhouse) {
-          setFarmhouse(res.data.farmhouse);
+        const res = await farmhouseAPI.getFarmHouseById(activeFarmhouseId);
+        if (!cancelled && res.data?.success && res.data.farmhouse) {
+          const fh = res.data.farmhouse;
+          setFarmhouse(fh);
+          // Clamp guests if maxGuests is smaller than current default
+          if (fh.maxGuests && adults + children > fh.maxGuests) {
+            setAdults(Math.max(1, Math.min(2, fh.maxGuests)));
+            setChildren(0);
+          }
         }
       } catch (err) {
-        console.warn('Using default demo farmhouse data:', err.message);
+        console.warn('Could not fetch farmhouse details:', err.message);
       } finally {
-        setLoadingEstate(false);
+        if (!cancelled) setLoadingEstate(false);
       }
     };
     fetchEstate();
-  }, [farmhouseId]);
+    return () => { cancelled = true; };
+  }, [activeFarmhouseId]);
 
-  // Live Availability Check
+  // Fetch Booked Calendar Slots
+  const fetchCalendarSlots = useCallback(async () => {
+    try {
+      const res = await bookingAPI.getAvailabilityCalendar(activeFarmhouseId);
+      if (res.data?.success && Array.isArray(res.data.bookedSlots)) {
+        setBookedSlots(res.data.bookedSlots);
+      }
+    } catch {
+      setBookedSlots([]);
+    }
+  }, [activeFarmhouseId]);
+
   useEffect(() => {
-    const checkAvailability = async () => {
-      if (!checkInDate) return;
-      setIsCheckingAvailability(true);
+    fetchCalendarSlots();
+  }, [fetchCalendarSlots]);
+
+  // Fetch Dynamic Discounts for this Farmhouse
+  useEffect(() => {
+    let cancelled = false;
+    const fetchOffers = async () => {
+      setLoadingOffers(true);
       try {
-        const activeType = BOOKING_TYPES.find(b => b.id === bookingType);
-        const timeSlot = activeType ? activeType.timeSlotBackend : 'FULL_DAY';
-        const res = await bookingAPI.checkAvailability(
-          farmhouse.id || 1,
-          checkInDate,
-          checkOutDate || checkInDate,
-          timeSlot
-        );
-        if (res.data && res.data.available !== undefined) {
-          setIsAvailable(res.data.available);
-          setAvailabilityMessage(
-            res.data.available
-              ? '✨ Live Status: Selected dates & slot are available!'
-              : '⚠️ These dates have already been booked. Please pick an alternative date.'
-          );
-        } else {
-          setIsAvailable(true);
-          setAvailabilityMessage('✨ Live Status: Available for instant booking!');
+        const res = await discountAPI.getDiscountsForFarmhouse(activeFarmhouseId);
+        if (!cancelled && res.data?.success && Array.isArray(res.data.discounts)) {
+          setAvailableOffers(res.data.discounts);
+        } else if (!cancelled) {
+          setAvailableOffers([]);
         }
       } catch {
-        // Fallback simulate availability
-        setIsAvailable(true);
-        setAvailabilityMessage('✨ Live Status: Available for instant booking!');
+        if (!cancelled) setAvailableOffers([]);
       } finally {
-        setIsCheckingAvailability(false);
+        if (!cancelled) setLoadingOffers(false);
       }
     };
+    fetchOffers();
+    return () => { cancelled = true; };
+  }, [activeFarmhouseId]);
 
-    const timer = setTimeout(checkAvailability, 400);
-    return () => clearTimeout(timer);
-  }, [farmhouse.id, checkInDate, checkOutDate, bookingType]);
-
-  // Toggle facility
-  const toggleFacility = (facilityId) => {
-    setSelectedFacilities(prev => ({
-      ...prev,
-      [facilityId]: !prev[facilityId]
-    }));
-  };
-
-  // Add Special Request pill
-  const handleAddRequestTag = (tag) => {
-    if (!specialRequests.includes(tag)) {
-      setSpecialRequests(prev => prev ? `${prev}, ${tag}` : tag);
-    }
-  };
-
-  // Coupon application
-  const handleApplyCoupon = (codeToApply) => {
-    const targetCode = (codeToApply || couponCode).trim().toUpperCase();
-    setCouponError('');
-    const found = AVAILABLE_COUPONS.find(c => c.code === targetCode);
-    if (found) {
-      setAppliedCoupon(found);
-      setCouponCode(found.code);
-    } else {
-      setCouponError('Invalid coupon code. Try NATURE10, POOL20, or WEEKEND15.');
-    }
-  };
-
-  const handleRemoveCoupon = () => {
-    setAppliedCoupon(null);
-    setCouponCode('');
-    setCouponError('');
-  };
-
-  // ----------------------------------------------------
-  // Dynamic Pricing Calculation
-  // ----------------------------------------------------
+  // Pricing Calculation (matches backend BookingService formula)
   const pricing = useMemo(() => {
-    const activeType = BOOKING_TYPES.find(b => b.id === bookingType) || BOOKING_TYPES[2];
-    const baseDailyRate = farmhouse.pricePerDay || 5000;
+    const activeType = BOOKING_TYPES.find((b) => b.id === bookingType) || BOOKING_TYPES[2];
+    const baseDailyRate = Number(farmhouse.pricePerDay || 5000);
 
-    // Number of nights / days
     let nights = 1;
     if (bookingType === 'DAY_PICNIC') {
       nights = 1;
     } else if (checkInDate && checkOutDate) {
-      const d1 = new Date(checkInDate);
-      const d2 = new Date(checkOutDate);
-      const diffTime = d2.getTime() - d1.getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      const d1 = new Date(`${checkInDate}T00:00:00`);
+      const d2 = new Date(`${checkOutDate}T00:00:00`);
+      const diffDays = Math.ceil((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24));
       nights = Math.max(1, diffDays);
     }
 
-    // Base Stay Cost with Booking Type Multiplier
     const stayBaseRate = Math.round(baseDailyRate * activeType.rateMultiplier * nights);
 
-    // Facilities & Add-ons Cost
     let facilitiesCost = 0;
-    FACILITIES_LIST.forEach(f => {
+    const selectedFacilityItems = [];
+    FACILITIES_LIST.forEach((f) => {
       if (selectedFacilities[f.id]) {
-        if (f.id === 'dining') {
-          // per guest
-          facilitiesCost += f.price * guestCount * nights;
-        } else {
-          // flat rate
-          facilitiesCost += f.price;
-        }
+        const cost = f.id === 'dining' ? f.price * guestCount * nights : f.price;
+        facilitiesCost += cost;
+        selectedFacilityItems.push({ ...f, computedCost: cost });
       }
     });
 
     const subtotal = stayBaseRate + facilitiesCost;
 
-    // Discount
+    // Discount calculation
     let discountAmount = 0;
-    if (appliedCoupon) {
-      discountAmount = Math.round((subtotal * appliedCoupon.percent) / 100);
+    if (appliedDiscount) {
+      const minAmt = Number(appliedDiscount.minBookingAmount || 0);
+      if (minAmt <= 0 || subtotal >= minAmt) {
+        if (appliedDiscount.discountType === 'FIXED') {
+          discountAmount = Math.min(subtotal, Math.round(Number(appliedDiscount.discountValue || 0)));
+        } else {
+          const pct = Number(appliedDiscount.discountPercent || 0);
+          discountAmount = Math.round((subtotal * pct) / 100);
+          const cap = Number(appliedDiscount.maxDiscountAmount || 0);
+          if (cap > 0) {
+            discountAmount = Math.min(discountAmount, Math.round(cap));
+          }
+        }
+        discountAmount = Math.min(subtotal, Math.max(0, discountAmount));
+      }
     }
 
     const discountedTotal = Math.max(0, subtotal - discountAmount);
-
-    // GST & Service Fee (12%)
     const gstAndTax = Math.round(discountedTotal * 0.12);
-
-    // Grand Total
     const totalBookingAmount = discountedTotal + gstAndTax;
-
-    // Advance Payment (30% deposit)
     const advancePayment = Math.round(totalBookingAmount * 0.30);
-
-    // Remaining Amount (70% at check-in)
     const remainingAmount = totalBookingAmount - advancePayment;
 
     return {
       nights,
       stayBaseRate,
       facilitiesCost,
+      selectedFacilityItems,
       subtotal,
       discountAmount,
       gstAndTax,
       totalBookingAmount,
       advancePayment,
-      remainingAmount
+      remainingAmount,
     };
-  }, [farmhouse.pricePerDay, bookingType, checkInDate, checkOutDate, selectedFacilities, guestCount, appliedCoupon]);
+  }, [farmhouse.pricePerDay, bookingType, checkInDate, checkOutDate, selectedFacilities, guestCount, appliedDiscount]);
 
-  // Form Validation
+  // If subtotal drops below appliedDiscount.minBookingAmount, auto-remove with notice
+  useEffect(() => {
+    if (appliedDiscount && appliedDiscount.minBookingAmount > 0 && pricing.subtotal < appliedDiscount.minBookingAmount) {
+      setDiscountError(
+        `Offer "${appliedDiscount.title}" requires a minimum booking of ₹${Math.round(appliedDiscount.minBookingAmount).toLocaleString('en-IN')} and was removed.`
+      );
+      setDiscountSuccessMsg('');
+      setAppliedDiscount(null);
+    }
+  }, [pricing.subtotal, appliedDiscount]);
+
+  // Auto-validate prefilled discount from URL ?code= or navigation state
+  useEffect(() => {
+    const prefilled = location.state?.prefilledDiscount;
+    const urlCode = searchParams.get('code');
+    if (appliedDiscount || loadingOffers) return;
+
+    if (prefilled?.id) {
+      validateAndApplyOffer({ discountId: prefilled.id }, true);
+    } else if (urlCode) {
+      validateAndApplyOffer({ discountCode: urlCode }, true);
+    }
+  }, [loadingOffers]); // run once when offers finish loading
+
+  // Live Availability Check against backend
+  useEffect(() => {
+    let cancelled = false;
+    const checkAvailability = async () => {
+      if (!checkInDate) return;
+      setIsCheckingAvailability(true);
+      try {
+        const activeType = BOOKING_TYPES.find((b) => b.id === bookingType);
+        const timeSlot = activeType ? activeType.timeSlotBackend : 'FULL_DAY';
+        const res = await bookingAPI.checkAvailability(
+          activeFarmhouseId,
+          checkInDate,
+          bookingType === 'DAY_PICNIC' ? checkInDate : checkOutDate || checkInDate,
+          timeSlot
+        );
+        if (!cancelled && res.data && res.data.available !== undefined) {
+          setIsAvailable(res.data.available);
+          setAvailabilityMessage(
+            res.data.available
+              ? 'Selected dates & stay slot are available'
+              : 'These dates overlap an existing reservation. Please choose other dates.'
+          );
+        }
+      } catch {
+        if (!cancelled) {
+          setIsAvailable(true);
+          setAvailabilityMessage('Availability check ready');
+        }
+      } finally {
+        if (!cancelled) setIsCheckingAvailability(false);
+      }
+    };
+
+    const timer = setTimeout(checkAvailability, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [activeFarmhouseId, checkInDate, checkOutDate, bookingType]);
+
+  // Check if a single calendar date is booked for the currently selected bookingType
+  const isDateBooked = useCallback(
+    (dateStr) => {
+      const activeType = BOOKING_TYPES.find((b) => b.id === bookingType);
+      const reqSlot = activeType ? activeType.timeSlotBackend : 'FULL_DAY';
+      return bookedSlots.some((b) => {
+        if (!slotsConflict(b.timeSlot, reqSlot)) return false;
+        if (b.startDate === b.endDate) {
+          return dateStr === b.startDate;
+        }
+        // Multi-day booking: [startDate, endDate) occupies startDate up to day before endDate
+        return dateStr >= b.startDate && dateStr < b.endDate;
+      });
+    },
+    [bookedSlots, bookingType]
+  );
+
+  // Check if a range [startStr, endStr] contains any booked date
+  const rangeHasBookedDate = useCallback(
+    (startStr, endStr) => {
+      if (!startStr || !endStr) return false;
+      const cur = new Date(`${startStr}T00:00:00`);
+      const end = new Date(`${endStr}T00:00:00`);
+      while (cur < end) {
+        if (isDateBooked(toDateString(cur))) return true;
+        cur.setDate(cur.getDate() + 1);
+      }
+      return false;
+    },
+    [isDateBooked]
+  );
+
+  // Calendar days for current calendarMonth
+  const calendarDays = useMemo(() => {
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const arr = [];
+    for (let i = 0; i < firstDay; i++) arr.push(null);
+    for (let d = 1; d <= daysInMonth; d++) arr.push(new Date(year, month, d));
+    return arr;
+  }, [calendarMonth]);
+
+  const handleCalendarDateClick = (dateStr) => {
+    if (dateStr < todayStr || isDateBooked(dateStr)) return;
+    setErrorMessage('');
+
+    if (bookingType === 'DAY_PICNIC') {
+      setCheckInDate(dateStr);
+      setCheckOutDate(dateStr);
+      return;
+    }
+
+    // If user clicks before current checkInDate or already has a complete range, start new selection
+    if (!checkInDate || (checkInDate && checkOutDate && checkOutDate > checkInDate) || dateStr <= checkInDate) {
+      const nextDay = new Date(`${dateStr}T00:00:00`);
+      nextDay.setDate(nextDay.getDate() + 1);
+      const nextDayStr = toDateString(nextDay);
+      setCheckInDate(dateStr);
+      setCheckOutDate(isDateBooked(nextDayStr) ? '' : nextDayStr);
+    } else {
+      // Choosing check-out date
+      if (rangeHasBookedDate(checkInDate, dateStr)) {
+        setErrorMessage('Your selected range includes already-booked dates. Please choose a clear range.');
+        return;
+      }
+      setCheckOutDate(dateStr);
+    }
+  };
+
+  const handleBookingTypeChange = (typeId) => {
+    setBookingType(typeId);
+    const bt = BOOKING_TYPES.find((b) => b.id === typeId);
+    if (bt) {
+      setCheckInTime(bt.defaultCheckInTime);
+      setCheckOutTime(bt.defaultCheckOutTime);
+      if (typeId === 'DAY_PICNIC') {
+        setCheckOutDate(checkInDate);
+      } else if (!checkOutDate || checkOutDate <= checkInDate) {
+        const nextDay = new Date(`${checkInDate}T00:00:00`);
+        nextDay.setDate(nextDay.getDate() + 1);
+        setCheckOutDate(toDateString(nextDay));
+      }
+    }
+  };
+
+  const maxGuests = farmhouse.maxGuests || 15;
+
+  const handleAdultsChange = (delta) => {
+    setAdults((prev) => {
+      const next = Math.max(1, prev + delta);
+      if (next + children > maxGuests) return prev;
+      return next;
+    });
+  };
+
+  const handleChildrenChange = (delta) => {
+    setChildren((prev) => {
+      const next = Math.max(0, prev + delta);
+      if (adults + next > maxGuests) return prev;
+      return next;
+    });
+  };
+
+  const toggleFacility = (facilityId) => {
+    setSelectedFacilities((prev) => ({
+      ...prev,
+      [facilityId]: !prev[facilityId],
+    }));
+  };
+
+  const handleAddRequestTag = (tag) => {
+    if (!specialRequests.includes(tag)) {
+      setSpecialRequests((prev) => (prev ? `${prev}, ${tag}` : tag));
+    }
+  };
+
+  // Dynamic Discount Validation via Backend
+  const validateAndApplyOffer = async ({ discountId = null, discountCode: code = null }, silent = false) => {
+    if (!discountId && (!code || !code.trim())) {
+      setDiscountError('Please enter a coupon code.');
+      return;
+    }
+
+    // Prevent applying same discount multiple times
+    if (
+      appliedDiscount &&
+      ((discountId && appliedDiscount.id === discountId) ||
+        (code && appliedDiscount.discountCode && appliedDiscount.discountCode.toUpperCase() === code.trim().toUpperCase()))
+    ) {
+      if (!silent) {
+        setDiscountError('This offer is already applied to your booking.');
+      }
+      return;
+    }
+
+    setValidatingCoupon(true);
+    setDiscountError('');
+    setDiscountSuccessMsg('');
+
+    try {
+      const res = await discountAPI.validateDiscount({
+        farmhouseId: activeFarmhouseId,
+        discountId,
+        discountCode: code ? code.trim().toUpperCase() : null,
+        bookingAmount: pricing.subtotal,
+      });
+
+      if (res.data?.success && res.data.discount) {
+        setAppliedDiscount(res.data.discount);
+        if (res.data.discount.discountCode) {
+          setCouponCode(res.data.discount.discountCode);
+        }
+        setDiscountSuccessMsg(
+          `Offer "${res.data.discount.title}" applied! You save ₹${Math.round(res.data.discountAmount || 0).toLocaleString('en-IN')}.`
+        );
+      }
+    } catch (err) {
+      if (!silent) {
+        setDiscountError(err.response?.data?.message || 'Unable to apply this discount offer.');
+      }
+    } finally {
+      setValidatingCoupon(false);
+    }
+  };
+
+  const handleRemoveDiscount = () => {
+    setAppliedDiscount(null);
+    setCouponCode('');
+    setDiscountError('');
+    setDiscountSuccessMsg('');
+  };
+
   const validateForm = () => {
     if (!fullName.trim()) {
       setErrorMessage('Please enter guest full name.');
@@ -436,201 +640,209 @@ export default function BookingPage({ user }) {
       setErrorMessage('Please enter a valid email address.');
       return false;
     }
-    if (!checkInDate) {
-      setErrorMessage('Please select a check-in date.');
+    if (!checkInDate || (bookingType !== 'DAY_PICNIC' && !checkOutDate)) {
+      setErrorMessage('Please select valid check-in and check-out dates.');
+      return false;
+    }
+    if (guestCount > maxGuests) {
+      setErrorMessage(`Total guests (${guestCount}) cannot exceed the maximum capacity of ${maxGuests}.`);
       return false;
     }
     if (!isAvailable) {
-      setErrorMessage('The selected dates are currently unavailable. Please adjust your dates.');
+      setErrorMessage('The selected dates are unavailable. Please pick available green dates.');
       return false;
     }
     setErrorMessage('');
     return true;
   };
 
-  // Submit / Initiate Razorpay or Direct Booking
   const handleProceedToPayment = () => {
     if (!validateForm()) {
-      window.scrollTo({ top: 300, behavior: 'smooth' });
+      window.scrollTo({ top: 200, behavior: 'smooth' });
+      return;
+    }
+    if (!user?.id) {
+      navigate('/login', {
+        state: { redirectTo: `/booking/${activeFarmhouseId}`, prefilledDiscount: appliedDiscount },
+      });
       return;
     }
     setShowRazorpayModal(true);
   };
 
-  // Execute Final Booking Confirmation
   const handleConfirmPaymentAndBooking = async () => {
+    if (!user?.id) {
+      setErrorMessage('Please sign in to complete your reservation.');
+      setShowRazorpayModal(false);
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMessage('');
 
-    const bookingIdCode = 'FB-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
+    const activeType = BOOKING_TYPES.find((b) => b.id === bookingType) || BOOKING_TYPES[2];
+    const selectedFacilityKeys = Object.keys(selectedFacilities).filter((k) => selectedFacilities[k]);
 
-    const activeType = BOOKING_TYPES.find(b => b.id === bookingType) || BOOKING_TYPES[2];
     const payload = {
-      farmHouseId: farmhouse.id || 1,
+      farmHouseId: activeFarmhouseId,
       farmHouseName: farmhouse.name,
       startDate: checkInDate,
-      endDate: checkOutDate || checkInDate,
+      endDate: bookingType === 'DAY_PICNIC' ? checkInDate : checkOutDate,
       timeSlot: activeType.timeSlotBackend,
-      totalPrice: pricing.totalBookingAmount,
+      bookingType: activeType.id,
       numberOfGuests: guestCount,
-      specialRequirements: `Guest: ${fullName} (${mobileNumber}, ${emailAddress}) | Type: ${activeType.label} | Facilities: ${Object.keys(selectedFacilities).filter(k => selectedFacilities[k]).join(', ')} | Notes: ${specialRequests}`
+      adults,
+      children,
+      selectedFacilities: selectedFacilityKeys.join(','),
+      facilitiesAmount: pricing.facilitiesCost,
+      discountId: appliedDiscount?.id || null,
+      discountCode: appliedDiscount?.discountCode || null,
+      totalPrice: pricing.totalBookingAmount,
+      paymentMethod,
+      specialRequirements: `Guest: ${fullName} (${mobileNumber}, ${emailAddress}) | Type: ${activeType.label} | Check-in: ${checkInTime}, Check-out: ${checkOutTime}${specialRequests ? ` | Notes: ${specialRequests}` : ''}`,
     };
 
     try {
-      if (user?.id) {
-        await bookingAPI.createBooking(payload, user.id);
+      const res = await bookingAPI.createBooking(payload, user.id);
+      const saved = res.data?.booking;
+      if (!res.data?.success || !saved) {
+        throw new Error(res.data?.message || 'Booking could not be confirmed.');
       }
-      // Save local copy for offline / instant view
+
       const confirmedData = {
-        bookingId: bookingIdCode,
-        farmhouseName: farmhouse.name,
+        bookingId: `FB-${new Date().getFullYear()}-${saved.id}`,
+        farmhouseName: saved.farmHouseName || farmhouse.name,
         location: farmhouse.location,
         guestName: fullName,
         guestEmail: emailAddress,
         guestPhone: mobileNumber,
         bookingType: activeType.label,
-        checkInDate,
-        checkOutDate,
+        checkInDate: saved.startDate || checkInDate,
+        checkOutDate: saved.endDate || checkOutDate,
         checkInTime,
         checkOutTime,
-        adults,
-        children,
-        totalGuests: guestCount,
-        facilities: Object.keys(selectedFacilities).filter(k => selectedFacilities[k]).map(k => {
-          const item = FACILITIES_LIST.find(f => f.id === k);
-          return item ? item.title : k;
-        }),
+        adults: saved.adults ?? adults,
+        children: saved.children ?? children,
+        totalGuests: saved.numberOfGuests ?? guestCount,
+        facilities: pricing.selectedFacilityItems.map((f) => f.title),
         paymentMethod,
-        totalAmount: pricing.totalBookingAmount,
-        advancePaid: pricing.advancePayment,
-        remainingAmount: pricing.remainingAmount,
+        baseAmount: saved.baseAmount ?? pricing.stayBaseRate,
+        facilitiesAmount: saved.facilitiesAmount ?? pricing.facilitiesCost,
+        discountAmount: saved.discountAmount ?? pricing.discountAmount,
+        discountCode: saved.discountCode || appliedDiscount?.discountCode || null,
+        taxAmount: saved.taxAmount ?? pricing.gstAndTax,
+        totalAmount: saved.totalPrice ?? pricing.totalBookingAmount,
+        advancePaid: saved.advanceAmount ?? pricing.advancePayment,
+        remainingAmount: saved.remainingAmount ?? pricing.remainingAmount,
         specialRequests,
-        createdAt: new Date().toISOString()
       };
 
       setConfirmedBookingData(confirmedData);
       setShowRazorpayModal(false);
       setBookingConfirmed(true);
+      fetchCalendarSlots();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
-      // Even if backend fails, provide booking summary fallback
-      const confirmedData = {
-        bookingId: bookingIdCode,
-        farmhouseName: farmhouse.name,
-        location: farmhouse.location,
-        guestName: fullName,
-        guestEmail: emailAddress,
-        guestPhone: mobileNumber,
-        bookingType: activeType.label,
-        checkInDate,
-        checkOutDate,
-        checkInTime,
-        checkOutTime,
-        adults,
-        children,
-        totalGuests: guestCount,
-        facilities: Object.keys(selectedFacilities).filter(k => selectedFacilities[k]).map(k => {
-          const item = FACILITIES_LIST.find(f => f.id === k);
-          return item ? item.title : k;
-        }),
-        paymentMethod,
-        totalAmount: pricing.totalBookingAmount,
-        advancePaid: pricing.advancePayment,
-        remainingAmount: pricing.remainingAmount,
-        specialRequests,
-        createdAt: new Date().toISOString()
-      };
-      setConfirmedBookingData(confirmedData);
+      const msg = err.response?.data?.message || err.message || 'Failed to complete booking. Please try again.';
+      setErrorMessage(msg);
       setShowRazorpayModal(false);
-      setBookingConfirmed(true);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // If Booking is confirmed, render beautiful confirmation slip
+  // Confirmation Voucher View
   if (bookingConfirmed && confirmedBookingData) {
     return (
-      <div className="bk-page-luxury-theme">
+      <div className="bk-luxury-page">
         <div className="bk-container bk-confirmation-wrap">
           <div className="bk-success-card">
             <div className="bk-success-header">
               <div className="bk-check-circle">✓</div>
               <span className="bk-badge-confirmed">Reservation Confirmed</span>
-              <h1 className="bk-conf-title">Getaway Booked Successfully!</h1>
+              <h1 className="bk-conf-title">Your Farmhouse Escape is Reserved</h1>
               <p className="bk-conf-subtitle">
-                A confirmation voucher and access guide have been sent to <strong>{confirmedBookingData.guestEmail}</strong>.
+                Confirmation details have been dispatched to <strong>{confirmedBookingData.guestEmail}</strong>.
               </p>
               <div className="bk-conf-id-box">
-                <span className="bk-id-label">Official Booking Reference ID</span>
+                <span className="bk-id-label">Official Booking Reference</span>
                 <span className="bk-id-val">{confirmedBookingData.bookingId}</span>
               </div>
             </div>
 
             <div className="bk-conf-grid">
-              {/* Estate & Stay summary */}
               <div className="bk-conf-box">
-                <h3>🏡 Farmhouse &amp; Schedule</h3>
+                <h3>🏡 Estate &amp; Stay Schedule</h3>
                 <div className="bk-conf-row">
-                  <span>Farmhouse:</span>
+                  <span>Farmhouse</span>
                   <strong>{confirmedBookingData.farmhouseName}</strong>
                 </div>
                 <div className="bk-conf-row">
-                  <span>Location:</span>
+                  <span>Location</span>
                   <span>{confirmedBookingData.location}</span>
                 </div>
                 <div className="bk-conf-row">
-                  <span>Booking Type:</span>
+                  <span>Stay Type</span>
                   <span className="bk-tag-highlight">{confirmedBookingData.bookingType}</span>
                 </div>
                 <div className="bk-conf-row">
-                  <span>Check-in:</span>
-                  <strong>{confirmedBookingData.checkInDate} at {confirmedBookingData.checkInTime}</strong>
+                  <span>Check-in</span>
+                  <strong>{formatReadableDate(confirmedBookingData.checkInDate)} at {confirmedBookingData.checkInTime}</strong>
                 </div>
                 <div className="bk-conf-row">
-                  <span>Check-out:</span>
-                  <strong>{confirmedBookingData.checkOutDate} at {confirmedBookingData.checkOutTime}</strong>
+                  <span>Check-out</span>
+                  <strong>{formatReadableDate(confirmedBookingData.checkOutDate)} at {confirmedBookingData.checkOutTime}</strong>
                 </div>
                 <div className="bk-conf-row">
-                  <span>Guests:</span>
-                  <span>{confirmedBookingData.totalGuests} Guests ({confirmedBookingData.adults} Adults, {confirmedBookingData.children} Children)</span>
+                  <span>Guests</span>
+                  <span>{confirmedBookingData.totalGuests} ({confirmedBookingData.adults} Adults, {confirmedBookingData.children} Children)</span>
                 </div>
               </div>
 
-              {/* Guest & Payment summary */}
               <div className="bk-conf-box">
-                <h3>💳 Payment &amp; Guest Summary</h3>
+                <h3>💳 Verified Payment Breakdown</h3>
                 <div className="bk-conf-row">
-                  <span>Guest Name:</span>
+                  <span>Guest Name</span>
                   <strong>{confirmedBookingData.guestName}</strong>
                 </div>
                 <div className="bk-conf-row">
-                  <span>Contact:</span>
-                  <span>+91 {confirmedBookingData.guestPhone}</span>
+                  <span>Base Stay</span>
+                  <span>₹ {Math.round(confirmedBookingData.baseAmount).toLocaleString('en-IN')}</span>
+                </div>
+                {confirmedBookingData.facilitiesAmount > 0 && (
+                  <div className="bk-conf-row">
+                    <span>Facilities</span>
+                    <span>+ ₹ {Math.round(confirmedBookingData.facilitiesAmount).toLocaleString('en-IN')}</span>
+                  </div>
+                )}
+                {confirmedBookingData.discountAmount > 0 && (
+                  <div className="bk-conf-row bk-green-row">
+                    <span>Discount {confirmedBookingData.discountCode ? `(${confirmedBookingData.discountCode})` : ''}</span>
+                    <strong>- ₹ {Math.round(confirmedBookingData.discountAmount).toLocaleString('en-IN')}</strong>
+                  </div>
+                )}
+                <div className="bk-conf-row">
+                  <span>GST &amp; Taxes (12%)</span>
+                  <span>+ ₹ {Math.round(confirmedBookingData.taxAmount).toLocaleString('en-IN')}</span>
                 </div>
                 <div className="bk-conf-row">
-                  <span>Total Amount:</span>
-                  <strong>₹ {confirmedBookingData.totalAmount.toLocaleString()}</strong>
+                  <span>Final Booking Amount</span>
+                  <strong>₹ {Math.round(confirmedBookingData.totalAmount).toLocaleString('en-IN')}</strong>
                 </div>
                 <div className="bk-conf-row bk-advance-highlight">
-                  <span>Advance Paid Online:</span>
-                  <strong className="bk-green-text">₹ {confirmedBookingData.advancePaid.toLocaleString()} (Paid)</strong>
+                  <span>Advance Paid (30%)</span>
+                  <strong className="bk-green-text">₹ {Math.round(confirmedBookingData.advancePaid).toLocaleString('en-IN')}</strong>
                 </div>
                 <div className="bk-conf-row bk-remaining-highlight">
-                  <span>Remaining at Check-in:</span>
-                  <strong>₹ {confirmedBookingData.remainingAmount.toLocaleString()}</strong>
-                </div>
-                <div className="bk-conf-row">
-                  <span>Payment Gateway:</span>
-                  <span>{confirmedBookingData.paymentMethod}</span>
+                  <span>Remaining at Check-in (70%)</span>
+                  <strong>₹ {Math.round(confirmedBookingData.remainingAmount).toLocaleString('en-IN')}</strong>
                 </div>
               </div>
             </div>
 
-            {/* Facilities Included */}
             {confirmedBookingData.facilities.length > 0 && (
               <div className="bk-conf-facilities-box">
-                <h4>✨ Selected Amenities &amp; Services Included:</h4>
+                <h4>✨ Selected Facilities &amp; Amenities</h4>
                 <div className="bk-conf-fac-chips">
                   {confirmedBookingData.facilities.map((fac, idx) => (
                     <span key={idx} className="bk-fac-chip">✓ {fac}</span>
@@ -640,19 +852,11 @@ export default function BookingPage({ user }) {
             )}
 
             <div className="bk-conf-actions">
-              <button 
-                type="button" 
-                className="bk-btn-secondary" 
-                onClick={() => window.print()}
-              >
+              <button type="button" className="bk-btn-secondary" onClick={() => window.print()}>
                 🖨️ Print Voucher
               </button>
-              <button 
-                type="button" 
-                className="bk-btn-primary" 
-                onClick={() => navigate('/my-bookings')}
-              >
-                View in My Bookings ➔
+              <button type="button" className="bk-btn-primary" onClick={() => navigate('/my-bookings')}>
+                View My Bookings ➔
               </button>
             </div>
           </div>
@@ -662,827 +866,773 @@ export default function BookingPage({ user }) {
   }
 
   return (
-    <div className="bk-page-luxury-theme">
-      {/* ── Top Header Section ── */}
-      <section className="bk-hero-section">
+    <div className="bk-luxury-page">
+      {/* ── Top Luxury Header & Progress Indicator ── */}
+      <header className="bk-hero-header">
         <div className="bk-container">
-          <div className="bk-hero-badge">
-            <span className="bk-leaf-icon">🌿</span> Easy booking &amp; Instant Confirmation
-          </div>
-          <h1 className="bk-hero-title">Book Your Stay</h1>
-          <p className="bk-hero-subtitle">
-            Plan Your Perfect Getaway — Complete your details below to reserve your luxury farmhouse experience.
-          </p>
-
-          {/* Quick Estate Bar */}
-          <div className="bk-estate-quickbar">
-            <div className="bk-eqb-img-wrap">
-              <img src={farmhouse.imageUrl || DEFAULT_FARMHOUSE.imageUrl} alt={farmhouse.name} />
-            </div>
-            <div className="bk-eqb-info">
-              <div className="bk-eqb-top">
-                <span className="bk-rating-pill">★ {farmhouse.rating || 4.9} ({farmhouse.reviewsCount || 120} reviews)</span>
-                <span className="bk-location-tag">📍 {farmhouse.location || 'Maharashtra'}</span>
-              </div>
-              <h2 className="bk-eqb-name">{farmhouse.name || DEFAULT_FARMHOUSE.name}</h2>
-              <p className="bk-eqb-price">
-                From <strong>₹ {(farmhouse.pricePerDay || 5000).toLocaleString()}</strong> / day
-              </p>
-            </div>
-
-            {/* View Mode Switcher (Single-page vs Multi-step) */}
-            <div className="bk-view-mode-toggle">
-              <button
-                type="button"
-                className={`bk-mode-btn ${layoutStyle === 'single' ? 'active' : ''}`}
-                onClick={() => setLayoutStyle('single')}
-              >
-                📄 Single-Page View
-              </button>
-              <button
-                type="button"
-                className={`bk-mode-btn ${layoutStyle === 'multi' ? 'active' : ''}`}
-                onClick={() => setLayoutStyle('multi')}
-              >
-                ⚡ 4-Step Wizard
-              </button>
-            </div>
+          <div className="bk-hero-top">
+            <span className="bk-hero-pill">🌿 Private Estate Reservation</span>
+            <h1 className="bk-hero-title">Reserve Your Farmhouse Stay</h1>
+            <p className="bk-hero-sub">
+              Curate your dates, private amenities, and eligible seasonal offers with instant confirmation.
+            </p>
           </div>
 
-          {/* Wizard Breadcrumbs (When in Multi-Step mode) */}
-          {layoutStyle === 'multi' && (
-            <div className="bk-wizard-steps-nav">
-              {[
-                { num: 1, label: 'Guest Information' },
-                { num: 2, label: 'Booking Details' },
-                { num: 3, label: 'Select Facilities' },
-                { num: 4, label: 'Payment Details' }
-              ].map(s => (
-                <div
-                  key={s.num}
-                  className={`bk-wizard-step ${currentStep === s.num ? 'active' : ''} ${currentStep > s.num ? 'completed' : ''}`}
-                  onClick={() => setCurrentStep(s.num)}
-                >
-                  <span className="bk-step-num">{currentStep > s.num ? '✓' : s.num}</span>
-                  <span className="bk-step-text">{s.label}</span>
-                </div>
-              ))}
-            </div>
-          )}
+          {/* 4-Step Progress Indicator */}
+          <nav className="bk-stepper-bar" aria-label="Booking Steps">
+            {[
+              { num: 1, label: 'Guest Information', icon: '👤' },
+              { num: 2, label: 'Dates & Guests', icon: '📅' },
+              { num: 3, label: 'Facilities & Amenities', icon: '✨' },
+              { num: 4, label: 'Offers & Payment', icon: '💳' },
+            ].map((s) => (
+              <button
+                key={s.num}
+                type="button"
+                className={`bk-step-pill ${currentStep === s.num ? 'active' : ''} ${currentStep > s.num ? 'completed' : ''}`}
+                onClick={() => setCurrentStep(s.num)}
+              >
+                <span className="bk-step-circle">{currentStep > s.num ? '✓' : s.num}</span>
+                <span className="bk-step-label">{s.label}</span>
+              </button>
+            ))}
+          </nav>
         </div>
-      </section>
+      </header>
 
-      {/* ── Main Booking Grid ── */}
-      <div className="bk-container bk-main-layout">
-        {/* Left Column: Form Sections */}
-        <div className="bk-form-column">
+      {/* ── Split-Screen Main Layout ── */}
+      <main className="bk-container bk-split-layout">
+        {/* LEFT SECTION: Farmhouse Preview + 4-Step Booking Form */}
+        <div className="bk-left-column">
+          {/* Farmhouse Preview Card */}
+          <div className="bk-estate-banner">
+            <div className="bk-estate-img-box">
+              <img
+                src={farmhouse.imageUrl || DEFAULT_FARMHOUSE.imageUrl}
+                alt={farmhouse.name}
+                onError={(e) => { e.target.src = DEFAULT_FARMHOUSE.imageUrl; }}
+              />
+              <span className="bk-estate-rate-badge">
+                ₹ {Number(farmhouse.pricePerDay || 5000).toLocaleString('en-IN')} / day
+              </span>
+            </div>
+            <div className="bk-estate-meta">
+              <div className="bk-estate-tags">
+                <span className="bk-gold-tag">★ {farmhouse.rating || 4.9} Verified Estate</span>
+                <span className="bk-loc-tag">📍 {farmhouse.location}</span>
+              </div>
+              <h2>{loadingEstate ? 'Loading estate...' : farmhouse.name}</h2>
+              <p className="bk-estate-desc">{farmhouse.description}</p>
+              <div className="bk-estate-specs">
+                <span>👥 Max {maxGuests} Guests</span>
+                {farmhouse.bedrooms && <span>🛏️ {farmhouse.bedrooms} Bedrooms</span>}
+                {farmhouse.bathrooms && <span>🚿 {farmhouse.bathrooms} Baths</span>}
+              </div>
+            </div>
+          </div>
+
           {errorMessage && (
-            <div className="bk-alert-box bk-error-alert">
+            <div className="bk-error-banner" role="alert">
               <span>⚠️</span>
               <p>{errorMessage}</p>
+              <button type="button" onClick={() => setErrorMessage('')}>✕</button>
             </div>
           )}
 
-          {/* ========================================================
-              SECTION 1: GUEST INFORMATION
-              ======================================================== */}
-          {(layoutStyle === 'single' || currentStep === 1) && (
-            <div className="bk-card-section" id="section-guest-info">
-              <div className="bk-section-header">
-                <div className="bk-header-left">
-                  <span className="bk-section-number">1</span>
-                  <div>
-                    <h3 className="bk-section-heading">Guest Information</h3>
-                    <p className="bk-section-sub">Who will be joining this luxurious farm retreat?</p>
-                  </div>
+          {/* STEP 1: GUEST INFORMATION & STAY TYPE */}
+          {currentStep === 1 && (
+            <section className="bk-glass-card bk-fade-in">
+              <div className="bk-card-header">
+                <div>
+                  <span className="bk-eyebrow">Step 1 of 4</span>
+                  <h3>Guest Information &amp; Stay Type</h3>
                 </div>
-                <span className="bk-badge-light">Primary Guest</span>
+                <span className="bk-soft-badge">Primary Contact</span>
               </div>
 
-              <div className="bk-fields-grid">
-                {/* Full Name */}
-                <div className="bk-form-group">
-                  <label htmlFor="fullName">Full Name <span className="bk-req">*</span></label>
-                  <div className="bk-input-wrap">
-                    <span className="bk-input-icon">👤</span>
-                    <input
-                      id="fullName"
-                      type="text"
-                      className="bk-input-field"
-                      placeholder="Enter your full name"
-                      value={fullName}
-                      onChange={e => setFullName(e.target.value)}
-                      required
-                    />
-                  </div>
+              <div className="bk-form-grid">
+                <div className="bk-field">
+                  <label htmlFor="fullName">Full Name *</label>
+                  <input
+                    id="fullName"
+                    type="text"
+                    placeholder="e.g. Aarav Sharma"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                  />
                 </div>
 
-                {/* Mobile Number */}
-                <div className="bk-form-group">
-                  <label htmlFor="mobileNumber">Mobile Number <span className="bk-req">*</span></label>
-                  <div className="bk-input-wrap">
-                    <span className="bk-input-badge">+91</span>
+                <div className="bk-field">
+                  <label htmlFor="mobileNumber">Mobile Number *</label>
+                  <div className="bk-phone-input">
+                    <span>+91</span>
                     <input
                       id="mobileNumber"
                       type="tel"
                       maxLength={10}
-                      className="bk-input-field bk-pl-badge"
-                      placeholder="Enter 10-digit mobile number"
+                      placeholder="10-digit mobile"
                       value={mobileNumber}
-                      onChange={e => setMobileNumber(e.target.value.replace(/\D/g, ''))}
-                      required
+                      onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, ''))}
                     />
                   </div>
                 </div>
 
-                {/* Email Address */}
-                <div className="bk-form-group">
-                  <label htmlFor="emailAddress">Email Address <span className="bk-req">*</span></label>
-                  <div className="bk-input-wrap">
-                    <span className="bk-input-icon">✉️</span>
-                    <input
-                      id="emailAddress"
-                      type="email"
-                      className="bk-input-field"
-                      placeholder="Enter email address"
-                      value={emailAddress}
-                      onChange={e => setEmailAddress(e.target.value)}
-                      required
-                    />
-                  </div>
+                <div className="bk-field bk-span-2">
+                  <label htmlFor="emailAddress">Email Address *</label>
+                  <input
+                    id="emailAddress"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={emailAddress}
+                    onChange={(e) => setEmailAddress(e.target.value)}
+                  />
                 </div>
+              </div>
 
-                {/* Number of Guests */}
-                <div className="bk-form-group">
-                  <label htmlFor="guestCount">Total Number of Guests</label>
-                  <div className="bk-stepper-wrap">
+              <div className="bk-sub-block">
+                <label className="bk-block-label">Select Stay Type *</label>
+                <div className="bk-stay-type-grid">
+                  {BOOKING_TYPES.map((bt) => (
                     <button
+                      key={bt.id}
                       type="button"
-                      className="bk-stepper-btn"
-                      onClick={() => setAdults(prev => Math.max(1, prev - 1))}
+                      className={`bk-stay-card ${bookingType === bt.id ? 'selected' : ''}`}
+                      onClick={() => handleBookingTypeChange(bt.id)}
                     >
-                      -
-                    </button>
-                    <span className="bk-stepper-val">{guestCount} Guests</span>
-                    <button
-                      type="button"
-                      className="bk-stepper-btn"
-                      onClick={() => setAdults(prev => prev + 1)}
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-
-                {/* Booking Type */}
-                <div className="bk-form-group bk-col-span-2">
-                  <label>Select Booking Type <span className="bk-req">*</span></label>
-                  <div className="bk-booking-types-grid">
-                    {BOOKING_TYPES.map(bt => (
-                      <div
-                        key={bt.id}
-                        className={`bk-booking-type-card ${bookingType === bt.id ? 'selected' : ''}`}
-                        onClick={() => handleBookingTypeChange(bt.id)}
-                      >
-                        <div className="bk-bt-top">
-                          <span className="bk-bt-icon">{bt.icon}</span>
-                          <span className="bk-bt-tag">{bt.badge}</span>
-                        </div>
-                        <h4 className="bk-bt-title">{bt.label}</h4>
-                        <p className="bk-bt-desc">{bt.description}</p>
-                        <div className="bk-bt-rate-pill">
-                          {Math.round(bt.rateMultiplier * 100)}% Standard Rate
-                        </div>
+                      <div className="bk-stay-top">
+                        <span className="bk-stay-icon">{bt.icon}</span>
+                        <span className="bk-stay-time">{bt.badge}</span>
                       </div>
-                    ))}
-                  </div>
+                      <h4>{bt.label}</h4>
+                      <p>{bt.description}</p>
+                      <span className="bk-stay-mult">{Math.round(bt.rateMultiplier * 100)}% of Daily Rate</span>
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {layoutStyle === 'multi' && (
-                <div className="bk-step-nav-buttons">
-                  <div></div>
+              <div className="bk-card-footer">
+                <div />
+                <button
+                  type="button"
+                  className="bk-btn-primary"
+                  onClick={() => {
+                    if (!fullName.trim() || mobileNumber.length < 10 || !emailAddress.includes('@')) {
+                      setErrorMessage('Please enter a valid name, 10-digit mobile number, and email address.');
+                      return;
+                    }
+                    setErrorMessage('');
+                    setCurrentStep(2);
+                  }}
+                >
+                  Continue to Dates &amp; Guests ➔
+                </button>
+              </div>
+            </section>
+          )}
+
+          {/* STEP 2: BOOKING CALENDAR, DATES & GUEST COUNT */}
+          {currentStep === 2 && (
+            <section className="bk-glass-card bk-fade-in">
+              <div className="bk-card-header">
+                <div>
+                  <span className="bk-eyebrow">Step 2 of 4</span>
+                  <h3>Booking Calendar &amp; Guest Count</h3>
+                </div>
+                <div className={`bk-live-status ${isAvailable ? 'ok' : 'busy'}`}>
+                  <span className="bk-dot" />
+                  <span>{isCheckingAvailability ? 'Checking...' : availabilityMessage}</span>
+                </div>
+              </div>
+
+              {/* Interactive Availability Calendar */}
+              <div className="bk-calendar-box">
+                <div className="bk-cal-toolbar">
                   <button
                     type="button"
-                    className="bk-btn-primary"
-                    onClick={() => {
-                      if (!fullName.trim() || !mobileNumber.trim()) {
-                        setErrorMessage('Please fill out your name and mobile number to proceed.');
+                    className="bk-cal-nav"
+                    onClick={() => setCalendarMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))}
+                  >
+                    ‹
+                  </button>
+                  <h4>{calendarMonth.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</h4>
+                  <button
+                    type="button"
+                    className="bk-cal-nav"
+                    onClick={() => setCalendarMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
+                  >
+                    ›
+                  </button>
+                </div>
+
+                <div className="bk-cal-grid">
+                  {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+                    <div key={d} className="bk-cal-weekday">{d}</div>
+                  ))}
+                  {calendarDays.map((dateObj, idx) => {
+                    if (!dateObj) return <div key={`empty-${idx}`} className="bk-cal-empty" />;
+                    const dateStr = toDateString(dateObj);
+                    const past = dateStr < todayStr;
+                    const booked = isDateBooked(dateStr);
+                    const isStart = dateStr === checkInDate;
+                    const isEnd = bookingType !== 'DAY_PICNIC' && dateStr === checkOutDate;
+                    const inRange =
+                      bookingType !== 'DAY_PICNIC' &&
+                      checkInDate &&
+                      checkOutDate &&
+                      dateStr > checkInDate &&
+                      dateStr < checkOutDate;
+
+                    let stateClass = 'available';
+                    if (past) stateClass = 'past';
+                    else if (booked) stateClass = 'booked';
+                    else if (isStart || isEnd) stateClass = 'selected';
+                    else if (inRange) stateClass = 'in-range';
+
+                    return (
+                      <button
+                        key={dateStr}
+                        type="button"
+                        disabled={past || booked}
+                        className={`bk-cal-day ${stateClass}`}
+                        onClick={() => handleCalendarDateClick(dateStr)}
+                        title={booked ? 'Already booked' : past ? 'Past date' : 'Available'}
+                      >
+                        <span>{dateObj.getDate()}</span>
+                        {booked && !past && <small>Booked</small>}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="bk-cal-legend">
+                  <span><i className="sw-avail" /> Available</span>
+                  <span><i className="sw-booked" /> Booked / Unavailable</span>
+                  <span><i className="sw-selected" /> Selected</span>
+                  <span><i className="sw-range" /> Stay Range</span>
+                </div>
+              </div>
+
+              {/* Date & Time Inputs */}
+              <div className="bk-form-grid">
+                <div className="bk-field">
+                  <label htmlFor="checkInDate">Check-in Date *</label>
+                  <input
+                    id="checkInDate"
+                    type="date"
+                    min={todayStr}
+                    value={checkInDate}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (isDateBooked(val)) {
+                        setErrorMessage('That check-in date is already booked.');
                         return;
                       }
                       setErrorMessage('');
-                      setCurrentStep(2);
+                      setCheckInDate(val);
+                      if (bookingType === 'DAY_PICNIC') {
+                        setCheckOutDate(val);
+                      } else if (!checkOutDate || val >= checkOutDate) {
+                        const nxt = new Date(`${val}T00:00:00`);
+                        nxt.setDate(nxt.getDate() + 1);
+                        setCheckOutDate(toDateString(nxt));
+                      }
                     }}
-                  >
-                    Continue to Booking Details ➔
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ========================================================
-              SECTION 2: BOOKING DETAILS
-              ======================================================== */}
-          {(layoutStyle === 'single' || currentStep === 2) && (
-            <div className="bk-card-section" id="section-booking-details">
-              <div className="bk-section-header">
-                <div className="bk-header-left">
-                  <span className="bk-section-number">2</span>
-                  <div>
-                    <h3 className="bk-section-heading">Booking Details</h3>
-                    <p className="bk-section-sub">Choose your stay dates, preferred timings and guest party breakdown.</p>
-                  </div>
+                  />
                 </div>
 
-                {/* Live Availability Status Pill */}
-                <div className={`bk-avail-pill ${isAvailable ? 'available' : 'unavailable'}`}>
-                  <span className="bk-avail-dot"></span>
-                  <span>{isCheckingAvailability ? 'Checking live slots...' : availabilityMessage}</span>
-                </div>
-              </div>
-
-              <div className="bk-fields-grid">
-                {/* Check-in Date */}
-                <div className="bk-form-group">
-                  <label htmlFor="checkInDate">Check-in Date <span className="bk-req">*</span></label>
-                  <div className="bk-input-wrap">
-                    <span className="bk-input-icon">📅</span>
-                    <input
-                      id="checkInDate"
-                      type="date"
-                      min={toDateString(today)}
-                      className="bk-input-field"
-                      value={checkInDate}
-                      onChange={e => {
-                        setCheckInDate(e.target.value);
-                        if (bookingType === 'DAY_PICNIC') {
-                          setCheckOutDate(e.target.value);
-                        } else if (e.target.value >= checkOutDate) {
-                          const nxt = new Date(e.target.value);
-                          nxt.setDate(nxt.getDate() + 1);
-                          setCheckOutDate(toDateString(nxt));
-                        }
-                      }}
-                      required
-                    />
-                  </div>
+                <div className="bk-field">
+                  <label htmlFor="checkOutDate">Check-out Date *</label>
+                  <input
+                    id="checkOutDate"
+                    type="date"
+                    min={checkInDate || todayStr}
+                    disabled={bookingType === 'DAY_PICNIC'}
+                    value={checkOutDate}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (rangeHasBookedDate(checkInDate, val)) {
+                        setErrorMessage('Selected range overlaps an existing booking.');
+                        return;
+                      }
+                      setErrorMessage('');
+                      setCheckOutDate(val);
+                    }}
+                  />
                 </div>
 
-                {/* Check-out Date */}
-                <div className="bk-form-group">
-                  <label htmlFor="checkOutDate">Check-out Date <span className="bk-req">*</span></label>
-                  <div className="bk-input-wrap">
-                    <span className="bk-input-icon">📅</span>
-                    <input
-                      id="checkOutDate"
-                      type="date"
-                      min={checkInDate || toDateString(today)}
-                      disabled={bookingType === 'DAY_PICNIC'}
-                      className="bk-input-field"
-                      value={checkOutDate}
-                      onChange={e => setCheckOutDate(e.target.value)}
-                      required
-                    />
-                  </div>
-                  {bookingType === 'DAY_PICNIC' && (
-                    <small className="bk-hint-text">Day Picnic concludes the same evening.</small>
-                  )}
-                </div>
-
-                {/* Check-in Time */}
-                <div className="bk-form-group">
+                <div className="bk-field">
                   <label htmlFor="checkInTime">Check-in Time</label>
-                  <div className="bk-input-wrap">
-                    <span className="bk-input-icon">⏰</span>
-                    <input
-                      id="checkInTime"
-                      type="time"
-                      className="bk-input-field"
-                      value={checkInTime}
-                      onChange={e => setCheckInTime(e.target.value)}
-                    />
-                  </div>
+                  <input
+                    id="checkInTime"
+                    type="time"
+                    value={checkInTime}
+                    onChange={(e) => setCheckInTime(e.target.value)}
+                  />
                 </div>
 
-                {/* Check-out Time */}
-                <div className="bk-form-group">
+                <div className="bk-field">
                   <label htmlFor="checkOutTime">Check-out Time</label>
-                  <div className="bk-input-wrap">
-                    <span className="bk-input-icon">⏰</span>
-                    <input
-                      id="checkOutTime"
-                      type="time"
-                      className="bk-input-field"
-                      value={checkOutTime}
-                      onChange={e => setCheckOutTime(e.target.value)}
-                    />
-                  </div>
+                  <input
+                    id="checkOutTime"
+                    type="time"
+                    value={checkOutTime}
+                    onChange={(e) => setCheckOutTime(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Guest Counter Cards */}
+              <div className="bk-sub-block">
+                <div className="bk-guest-header">
+                  <label className="bk-block-label">Guest Party Selection</label>
+                  <span className="bk-capacity-pill">
+                    {guestCount} / {maxGuests} Max Guests
+                  </span>
                 </div>
 
-                {/* Adults Stepper */}
-                <div className="bk-form-group">
-                  <label>Adults (12+ yrs)</label>
-                  <div className="bk-stepper-wrap">
-                    <button
-                      type="button"
-                      className="bk-stepper-btn"
-                      onClick={() => setAdults(prev => Math.max(1, prev - 1))}
-                    >
-                      -
-                    </button>
-                    <span className="bk-stepper-val">{adults} Adults</span>
-                    <button
-                      type="button"
-                      className="bk-stepper-btn"
-                      onClick={() => setAdults(prev => prev + 1)}
-                    >
-                      +
-                    </button>
+                <div className="bk-guest-counters">
+                  <div className="bk-counter-card">
+                    <div>
+                      <strong>Adults</strong>
+                      <span>Ages 12+ years</span>
+                    </div>
+                    <div className="bk-stepper">
+                      <button type="button" onClick={() => handleAdultsChange(-1)} disabled={adults <= 1}>−</button>
+                      <span>{adults}</span>
+                      <button type="button" onClick={() => handleAdultsChange(1)} disabled={guestCount >= maxGuests}>+</button>
+                    </div>
                   </div>
-                </div>
 
-                {/* Children Stepper */}
-                <div className="bk-form-group">
-                  <label>Children (0 - 11 yrs)</label>
-                  <div className="bk-stepper-wrap">
-                    <button
-                      type="button"
-                      className="bk-stepper-btn"
-                      onClick={() => setChildren(prev => Math.max(0, prev - 1))}
-                    >
-                      -
-                    </button>
-                    <span className="bk-stepper-val">{children} Children</span>
-                    <button
-                      type="button"
-                      className="bk-stepper-btn"
-                      onClick={() => setChildren(prev => prev + 1)}
-                    >
-                      +
-                    </button>
+                  <div className="bk-counter-card">
+                    <div>
+                      <strong>Children</strong>
+                      <span>Ages 0–11 years</span>
+                    </div>
+                    <div className="bk-stepper">
+                      <button type="button" onClick={() => handleChildrenChange(-1)} disabled={children <= 0}>−</button>
+                      <span>{children}</span>
+                      <button type="button" onClick={() => handleChildrenChange(1)} disabled={guestCount >= maxGuests}>+</button>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {layoutStyle === 'multi' && (
-                <div className="bk-step-nav-buttons">
-                  <button
-                    type="button"
-                    className="bk-btn-secondary"
-                    onClick={() => setCurrentStep(1)}
-                  >
-                    ‹ Back
-                  </button>
-                  <button
-                    type="button"
-                    className="bk-btn-primary"
-                    onClick={() => {
-                      if (!isAvailable) {
-                        setErrorMessage('Please pick available dates to continue.');
-                        return;
-                      }
-                      setErrorMessage('');
-                      setCurrentStep(3);
-                    }}
-                  >
-                    Continue to Facilities ➔
-                  </button>
-                </div>
-              )}
-            </div>
+              <div className="bk-card-footer">
+                <button type="button" className="bk-btn-secondary" onClick={() => setCurrentStep(1)}>
+                  ‹ Back
+                </button>
+                <button
+                  type="button"
+                  className="bk-btn-primary"
+                  onClick={() => {
+                    if (!isAvailable) {
+                      setErrorMessage('Please select available dates before continuing.');
+                      return;
+                    }
+                    setErrorMessage('');
+                    setCurrentStep(3);
+                  }}
+                >
+                  Continue to Facilities ➔
+                </button>
+              </div>
+            </section>
           )}
 
-          {/* ========================================================
-              SECTION 3: SELECT FACILITIES
-              ======================================================== */}
-          {(layoutStyle === 'single' || currentStep === 3) && (
-            <div className="bk-card-section" id="section-facilities">
-              <div className="bk-section-header">
-                <div className="bk-header-left">
-                  <span className="bk-section-number">3</span>
-                  <div>
-                    <h3 className="bk-section-heading">Select Facilities &amp; Amenities</h3>
-                    <p className="bk-section-sub">Personalize your farmhouse stay with curated luxury experiences.</p>
-                  </div>
+          {/* STEP 3: FACILITIES & AMENITIES */}
+          {currentStep === 3 && (
+            <section className="bk-glass-card bk-fade-in">
+              <div className="bk-card-header">
+                <div>
+                  <span className="bk-eyebrow">Step 3 of 4</span>
+                  <h3>Curated Facilities &amp; Amenities</h3>
                 </div>
-                <span className="bk-badge-light">
-                  {Object.values(selectedFacilities).filter(Boolean).length} Selected
+                <span className="bk-soft-badge">
+                  {pricing.selectedFacilityItems.length} Selected
                 </span>
               </div>
 
               <div className="bk-facilities-grid">
-                {FACILITIES_LIST.map(fac => {
+                {FACILITIES_LIST.map((fac) => {
                   const isChecked = Boolean(selectedFacilities[fac.id]);
                   return (
                     <div
                       key={fac.id}
+                      role="button"
+                      tabIndex={0}
                       className={`bk-facility-card ${isChecked ? 'active' : ''}`}
                       onClick={() => toggleFacility(fac.id)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFacility(fac.id); } }}
                     >
-                      <div className="bk-fac-card-top">
-                        <span className="bk-fac-icon">{fac.icon}</span>
-                        <div className="bk-fac-checkbox-wrap">
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => {}}
-                            className="bk-fac-checkbox"
-                          />
-                          <span className="bk-custom-chk">{isChecked ? '✓' : ''}</span>
-                        </div>
-                      </div>
-
-                      <div className="bk-fac-content">
-                        <div className="bk-fac-titles">
-                          <h4 className="bk-fac-title">{fac.title}</h4>
-                          <span className="bk-fac-tagline">{fac.tagline}</span>
-                        </div>
-                        <p className="bk-fac-desc">{fac.desc}</p>
-                      </div>
-
-                      <div className="bk-fac-bottom">
-                        <div className="bk-fac-price-group">
-                          <strong>+ ₹ {fac.price.toLocaleString()}</strong>
-                          <span className="bk-fac-unit">/{fac.unit}</span>
-                        </div>
+                      <div className="bk-fac-img-wrap">
+                        <img src={fac.image} alt={fac.title} />
                         <span className="bk-fac-badge">{fac.badge}</span>
+                        <span className={`bk-fac-check ${isChecked ? 'checked' : ''}`}>
+                          {isChecked ? '✓ Added' : '+ Add'}
+                        </span>
+                      </div>
+                      <div className="bk-fac-body">
+                        <div className="bk-fac-title-row">
+                          <span className="bk-fac-ico">{fac.icon}</span>
+                          <div>
+                            <h4>{fac.title}</h4>
+                            <span className="bk-fac-tag">{fac.tagline}</span>
+                          </div>
+                        </div>
+                        <p>{fac.desc}</p>
+                        <div className="bk-fac-price-row">
+                          <strong>+ ₹ {fac.price.toLocaleString('en-IN')}</strong>
+                          <span>/ {fac.unit}</span>
+                        </div>
                       </div>
                     </div>
                   );
                 })}
               </div>
 
-              {layoutStyle === 'multi' && (
-                <div className="bk-step-nav-buttons">
-                  <button
-                    type="button"
-                    className="bk-btn-secondary"
-                    onClick={() => setCurrentStep(2)}
-                  >
-                    ‹ Back
-                  </button>
-                  <button
-                    type="button"
-                    className="bk-btn-primary"
-                    onClick={() => setCurrentStep(4)}
-                  >
-                    Continue to Payment &amp; Summary ➔
-                  </button>
-                </div>
-              )}
-            </div>
+              <div className="bk-card-footer">
+                <button type="button" className="bk-btn-secondary" onClick={() => setCurrentStep(2)}>
+                  ‹ Back
+                </button>
+                <button type="button" className="bk-btn-primary" onClick={() => setCurrentStep(4)}>
+                  Continue to Offers &amp; Payment ➔
+                </button>
+              </div>
+            </section>
           )}
 
-          {/* ========================================================
-              SECTION 4: PAYMENT DETAILS & SPECIAL REQUESTS
-              ======================================================== */}
-          {(layoutStyle === 'single' || currentStep === 4) && (
-            <div className="bk-card-section" id="section-payment-details">
-              <div className="bk-section-header">
-                <div className="bk-header-left">
-                  <span className="bk-section-number">4</span>
-                  <div>
-                    <h3 className="bk-section-heading">Payment Details &amp; Gateway</h3>
-                    <p className="bk-section-sub">Choose your preferred payment method and add special arrangements.</p>
-                  </div>
+          {/* STEP 4: SMART DYNAMIC DISCOUNTS, PAYMENT & SPECIAL REQUESTS */}
+          {currentStep === 4 && (
+            <section className="bk-glass-card bk-fade-in">
+              <div className="bk-card-header">
+                <div>
+                  <span className="bk-eyebrow">Step 4 of 4</span>
+                  <h3>Exclusive Offers &amp; Payment</h3>
                 </div>
-                <span className="bk-badge-light">🔒 256-Bit SSL Encrypted</span>
+                <span className="bk-soft-badge">🔒 256-Bit Encrypted</span>
               </div>
 
-              {/* Payment Methods Grid */}
-              <div className="bk-payment-methods-grid">
-                {PAYMENT_METHODS.map(pm => (
-                  <div
-                    key={pm.id}
-                    className={`bk-payment-card ${paymentMethod === pm.id ? 'active' : ''}`}
-                    onClick={() => setPaymentMethod(pm.id)}
-                  >
-                    <div className="bk-pm-radio">
-                      <div className={`bk-radio-dot ${paymentMethod === pm.id ? 'filled' : ''}`}></div>
-                    </div>
-                    <span className="bk-pm-icon">{pm.icon}</span>
-                    <div className="bk-pm-info">
-                      <h4>{pm.name}</h4>
-                      <p>{pm.desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Coupon Code Bar */}
-              <div className="bk-coupon-wrapper">
-                <label className="bk-coupon-label">Have a Discount / Promo Code?</label>
-                <div className="bk-coupon-input-row">
-                  <div className="bk-input-wrap">
-                    <span className="bk-input-icon">🏷️</span>
-                    <input
-                      type="text"
-                      className="bk-input-field"
-                      placeholder="Enter promo code (e.g. NATURE10)"
-                      value={couponCode}
-                      onChange={e => setCouponCode(e.target.value)}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    className="bk-btn-apply-coupon"
-                    onClick={() => handleApplyCoupon()}
-                  >
-                    Apply
-                  </button>
+              {/* Smart Dynamic Discount Section */}
+              <div className="bk-offers-panel">
+                <div className="bk-offers-heading">
+                  <h4>✨ Special Offers for This Farmhouse</h4>
+                  <p>Live offers fetched directly from our farmhouse promotions</p>
                 </div>
 
-                {couponError && <p className="bk-coupon-error">{couponError}</p>}
+                {loadingOffers ? (
+                  <div className="bk-offers-loading">Checking eligible offers...</div>
+                ) : availableOffers.length === 0 ? (
+                  <div className="bk-no-offers-box">
+                    <span>🏷️</span>
+                    <p>No special offers available for this farmhouse right now</p>
+                  </div>
+                ) : (
+                  <div className="bk-offers-grid">
+                    {availableOffers.map((offer) => {
+                      const isFixed = offer.discountType === 'FIXED';
+                      const offerLabel = isFixed
+                        ? `₹${Math.round(offer.discountValue || 0).toLocaleString('en-IN')} OFF`
+                        : `${offer.discountPercent}% OFF`;
+                      const minOrder = Number(offer.minBookingAmount || 0);
+                      const meetsMin = minOrder <= 0 || pricing.subtotal >= minOrder;
+                      const isApplied = appliedDiscount?.id === offer.id;
+                      const daysLeft = daysUntilExpiry(offer.validTo);
+                      const isLimitedTime = daysLeft !== null && daysLeft >= 0 && daysLeft <= 5;
+                      const remainingUses = offer.usageLimit
+                        ? Math.max(0, offer.usageLimit - (offer.usedCount || 0))
+                        : null;
 
-                {appliedCoupon && (
-                  <div className="bk-coupon-active-banner">
-                    <div className="bk-ca-left">
-                      <span className="bk-ca-check">✓</span>
-                      <span>
-                        Coupon <strong>{appliedCoupon.code}</strong> applied — saved ₹ {pricing.discountAmount.toLocaleString()} ({appliedCoupon.percent}% OFF)!
-                      </span>
-                    </div>
-                    <button type="button" className="bk-ca-remove" onClick={handleRemoveCoupon}>
-                      ✕
-                    </button>
+                      return (
+                        <div key={offer.id} className={`bk-offer-card ${isApplied ? 'applied' : ''}`}>
+                          <div className="bk-offer-top">
+                            <span className="bk-offer-eyebrow">Special Offer Just for You!</span>
+                            {isLimitedTime && (
+                              <span className="bk-limited-badge">
+                                ⏳ {daysLeft === 0 ? 'Ends Today' : `Ends in ${daysLeft}d`}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="bk-offer-value">{offerLabel}</div>
+                          <h5 className="bk-offer-title">{offer.title}</h5>
+                          {offer.description && <p className="bk-offer-desc">{offer.description}</p>}
+
+                          {offer.discountCode && (
+                            <div className="bk-offer-code-pill">
+                              <span>Coupon:</span>
+                              <code>{offer.discountCode}</code>
+                            </div>
+                          )}
+
+                          <div className="bk-offer-conditions">
+                            {offer.validTo && (
+                              <span>📅 Valid till {formatReadableDate(offer.validTo)}</span>
+                            )}
+                            {minOrder > 0 && (
+                              <span className={meetsMin ? 'cond-met' : 'cond-unmet'}>
+                                💳 Min. booking: ₹{minOrder.toLocaleString('en-IN')}
+                              </span>
+                            )}
+                            {offer.maxDiscountAmount > 0 && !isFixed && (
+                              <span>🎯 Up to ₹{Math.round(offer.maxDiscountAmount).toLocaleString('en-IN')}</span>
+                            )}
+                            {remainingUses !== null && (
+                              <span>🎟️ {remainingUses} uses left</span>
+                            )}
+                            {offer.specialOffer && (
+                              <span>🎁 {offer.specialOffer}</span>
+                            )}
+                          </div>
+
+                          <div className="bk-offer-action">
+                            {isApplied ? (
+                              <div className="bk-offer-applied-row">
+                                <span className="bk-applied-pill">
+                                  ✓ Applied (Saved ₹{pricing.discountAmount.toLocaleString('en-IN')})
+                                </span>
+                                <button type="button" className="bk-remove-offer-btn" onClick={handleRemoveDiscount}>
+                                  Remove
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                className="bk-apply-offer-btn"
+                                disabled={!meetsMin || validatingCoupon}
+                                onClick={() => validateAndApplyOffer({ discountId: offer.id })}
+                              >
+                                {!meetsMin
+                                  ? `Add ₹${Math.round(minOrder - pricing.subtotal).toLocaleString('en-IN')} more to unlock`
+                                  : validatingCoupon
+                                  ? 'Applying...'
+                                  : 'Apply Offer'}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 
-                {/* Quick Coupon Suggestions */}
-                <div className="bk-quick-coupons">
-                  <span className="bk-qc-title">Suggested Discounts:</span>
-                  {AVAILABLE_COUPONS.map(c => (
+                {/* Manual Coupon Code Input */}
+                <div className="bk-coupon-manual">
+                  <label htmlFor="couponCodeInput">Have a Coupon Code?</label>
+                  <div className="bk-coupon-row">
+                    <input
+                      id="couponCodeInput"
+                      type="text"
+                      placeholder="Enter coupon code"
+                      value={couponCode}
+                      onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                    />
                     <button
-                      key={c.code}
                       type="button"
-                      className={`bk-qc-tag ${appliedCoupon?.code === c.code ? 'applied' : ''}`}
-                      onClick={() => handleApplyCoupon(c.code)}
+                      disabled={validatingCoupon || !couponCode.trim()}
+                      onClick={() => validateAndApplyOffer({ discountCode: couponCode })}
                     >
-                      {c.code} ({c.percent}% OFF)
+                      {validatingCoupon ? 'Checking...' : 'Apply Code'}
+                    </button>
+                  </div>
+                  {discountError && <p className="bk-coupon-err">{discountError}</p>}
+                  {discountSuccessMsg && <p className="bk-coupon-ok">{discountSuccessMsg}</p>}
+                </div>
+              </div>
+
+              {/* Payment Method Selection */}
+              <div className="bk-sub-block">
+                <label className="bk-block-label">Payment Method</label>
+                <div className="bk-payment-grid">
+                  {PAYMENT_METHODS.map((pm) => (
+                    <button
+                      key={pm.id}
+                      type="button"
+                      className={`bk-payment-card ${paymentMethod === pm.id ? 'active' : ''}`}
+                      onClick={() => setPaymentMethod(pm.id)}
+                    >
+                      <span className="bk-pm-ico">{pm.icon}</span>
+                      <div>
+                        <strong>{pm.name}</strong>
+                        <small>{pm.desc}</small>
+                      </div>
+                      <span className={`bk-pm-radio ${paymentMethod === pm.id ? 'checked' : ''}`} />
                     </button>
                   ))}
                 </div>
               </div>
 
               {/* Special Requests */}
-              <div className="bk-form-group bk-mt-4">
-                <label htmlFor="specialRequests">Special Requests &amp; Extra Arrangements (Optional)</label>
+              <div className="bk-sub-block">
+                <label htmlFor="specialRequests" className="bk-block-label">
+                  Special Requests (Optional)
+                </label>
                 <textarea
                   id="specialRequests"
                   rows={3}
-                  className="bk-textarea-field"
-                  placeholder="Need extra beds, charcoal, pet bowl, late check-in or specific cuisine preferences?"
+                  className="bk-textarea"
+                  placeholder="Celebration decor, dietary preferences, late check-in, or pet arrangements..."
                   value={specialRequests}
-                  onChange={e => setSpecialRequests(e.target.value)}
+                  onChange={(e) => setSpecialRequests(e.target.value)}
                 />
-                <div className="bk-quick-tags-row">
-                  <span className="bk-qt-label">Quick suggestions:</span>
-                  {SPECIAL_REQUEST_SUGGESTIONS.map((tag, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      className="bk-tag-pill"
-                      onClick={() => handleAddRequestTag(tag)}
-                    >
+                <div className="bk-request-pills">
+                  {SPECIAL_REQUEST_SUGGESTIONS.map((tag) => (
+                    <button key={tag} type="button" onClick={() => handleAddRequestTag(tag)}>
                       + {tag}
                     </button>
                   ))}
                 </div>
               </div>
 
-              {layoutStyle === 'multi' && (
-                <div className="bk-step-nav-buttons">
-                  <button
-                    type="button"
-                    className="bk-btn-secondary"
-                    onClick={() => setCurrentStep(3)}
-                  >
-                    ‹ Back to Facilities
-                  </button>
-                  <button
-                    type="button"
-                    className="bk-btn-primary bk-btn-large"
-                    onClick={handleProceedToPayment}
-                  >
-                    Review &amp; Pay ₹ {pricing.advancePayment.toLocaleString()} Advance 🔒
-                  </button>
-                </div>
-              )}
-            </div>
+              <div className="bk-card-footer">
+                <button type="button" className="bk-btn-secondary" onClick={() => setCurrentStep(3)}>
+                  ‹ Back to Facilities
+                </button>
+                <button type="button" className="bk-btn-primary bk-btn-pay" onClick={handleProceedToPayment}>
+                  {user?.id
+                    ? `Pay ₹ ${pricing.advancePayment.toLocaleString('en-IN')} Advance & Confirm 🔒`
+                    : 'Sign In to Confirm Booking ➔'}
+                </button>
+              </div>
+            </section>
           )}
         </div>
 
-        {/* ── Right Column: Sticky Summary & Price Breakdown ── */}
-        <aside className="bk-summary-column">
+        {/* RIGHT SECTION: STICKY BOOKING SUMMARY */}
+        <aside className="bk-right-column">
           <div className="bk-summary-card">
-            <div className="bk-sum-header">
+            <div className="bk-sum-head">
               <h3>Booking Summary</h3>
-              <span className="bk-sum-badge">{BOOKING_TYPES.find(b => b.id === bookingType)?.label}</span>
+              <span className="bk-sum-type-pill">
+                {BOOKING_TYPES.find((b) => b.id === bookingType)?.label}
+              </span>
             </div>
 
-            {/* Farmhouse Mini Preview */}
             <div className="bk-sum-estate">
-              <img src={farmhouse.imageUrl || DEFAULT_FARMHOUSE.imageUrl} alt={farmhouse.name} />
+              <img
+                src={farmhouse.imageUrl || DEFAULT_FARMHOUSE.imageUrl}
+                alt={farmhouse.name}
+                onError={(e) => { e.target.src = DEFAULT_FARMHOUSE.imageUrl; }}
+              />
               <div>
                 <h4>{farmhouse.name}</h4>
                 <p>📍 {farmhouse.location}</p>
               </div>
             </div>
 
-            {/* Selected Key Details */}
-            <div className="bk-sum-details-list">
+            <div className="bk-sum-meta">
               <div className="bk-sum-row">
-                <span className="bk-sr-label">📅 Dates:</span>
-                <span className="bk-sr-val">
-                  {checkInDate} {bookingType !== 'DAY_PICNIC' && `➔ ${checkOutDate}`}
-                </span>
+                <span>📅 Dates</span>
+                <strong>
+                  {formatReadableDate(checkInDate)}
+                  {bookingType !== 'DAY_PICNIC' && checkOutDate ? ` → ${formatReadableDate(checkOutDate)}` : ''}
+                </strong>
               </div>
               <div className="bk-sum-row">
-                <span className="bk-sr-label">⏰ Timings:</span>
-                <span className="bk-sr-val">{checkInTime} to {checkOutTime}</span>
+                <span>⏰ Timings</span>
+                <strong>{checkInTime} – {checkOutTime}</strong>
               </div>
               <div className="bk-sum-row">
-                <span className="bk-sr-label">👥 Guests:</span>
-                <span className="bk-sr-val">{guestCount} Guests ({adults} Adults, {children} Kids)</span>
-              </div>
-              <div className="bk-sum-row">
-                <span className="bk-sr-label">✨ Facilities:</span>
-                <span className="bk-sr-val">
-                  {Object.values(selectedFacilities).filter(Boolean).length} Selected
-                </span>
+                <span>👥 Guests</span>
+                <strong>{guestCount} ({adults} Adults, {children} Children)</strong>
               </div>
             </div>
 
-            <div className="bk-sum-divider"></div>
-
-            {/* Financial Itemized Breakdown */}
-            <div className="bk-price-breakdown">
-              <div className="bk-pb-row">
-                <span>
-                  Base Stay ({pricing.nights} {pricing.nights === 1 ? 'day/night' : 'nights'}):
-                </span>
-                <span>₹ {pricing.stayBaseRate.toLocaleString()}</span>
+            {pricing.selectedFacilityItems.length > 0 && (
+              <div className="bk-sum-facilities">
+                <span className="bk-sf-title">✨ Selected Facilities</span>
+                <ul>
+                  {pricing.selectedFacilityItems.map((item) => (
+                    <li key={item.id}>
+                      <span>{item.icon} {item.title}</span>
+                      <span>₹ {item.computedCost.toLocaleString('en-IN')}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-
-              {pricing.facilitiesCost > 0 && (
-                <div className="bk-pb-row">
-                  <span>Facilities &amp; Amenities:</span>
-                  <span>+ ₹ {pricing.facilitiesCost.toLocaleString()}</span>
-                </div>
-              )}
-
-              {pricing.discountAmount > 0 && (
-                <div className="bk-pb-row bk-discount-row">
-                  <span>🏷️ Discount ({appliedCoupon?.code}):</span>
-                  <span>- ₹ {pricing.discountAmount.toLocaleString()}</span>
-                </div>
-              )}
-
-              <div className="bk-pb-row">
-                <span>Taxes &amp; GST (12%):</span>
-                <span>+ ₹ {pricing.gstAndTax.toLocaleString()}</span>
-              </div>
-
-              <div className="bk-sum-divider"></div>
-
-              {/* Total Booking Amount */}
-              <div className="bk-pb-row bk-total-row">
-                <strong>Total Booking Amount:</strong>
-                <strong className="bk-total-amount">₹ {pricing.totalBookingAmount.toLocaleString()}</strong>
-              </div>
-
-              {/* Advance & Remaining Amount */}
-              <div className="bk-advance-split-box">
-                <div className="bk-as-item">
-                  <span className="bk-as-title">Advance Payment (30%)</span>
-                  <span className="bk-as-amount bk-emerald">₹ {pricing.advancePayment.toLocaleString()}</span>
-                  <span className="bk-as-sub">Pay now to confirm lock</span>
-                </div>
-                <div className="bk-as-divider"></div>
-                <div className="bk-as-item">
-                  <span className="bk-as-title">Remaining Amount</span>
-                  <span className="bk-as-amount">₹ {pricing.remainingAmount.toLocaleString()}</span>
-                  <span className="bk-as-sub">Pay at farmhouse check-in</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Single-Page Action Button */}
-            {layoutStyle === 'single' && (
-              <button
-                type="button"
-                className="bk-btn-book-now"
-                onClick={handleProceedToPayment}
-              >
-                Continue to Booking (₹ {pricing.advancePayment.toLocaleString()}) ➔
-              </button>
             )}
 
-            <p className="bk-sum-footer-note">
-              🛡️ Your booking will be confirmed after availability and payment verification.
+            <div className="bk-sum-divider" />
+
+            <div className="bk-price-lines">
+              <div className="bk-pl-row">
+                <span>Base Stay ({pricing.nights} {pricing.nights === 1 ? 'day' : 'nights'})</span>
+                <span>₹ {pricing.stayBaseRate.toLocaleString('en-IN')}</span>
+              </div>
+              <div className="bk-pl-row">
+                <span>Facilities &amp; Amenities</span>
+                <span>+ ₹ {pricing.facilitiesCost.toLocaleString('en-IN')}</span>
+              </div>
+              {pricing.discountAmount > 0 && (
+                <div className="bk-pl-row bk-discount-line">
+                  <span>
+                    🏷️ Discount {appliedDiscount?.discountCode ? `(${appliedDiscount.discountCode})` : ''}
+                  </span>
+                  <strong>- ₹ {pricing.discountAmount.toLocaleString('en-IN')}</strong>
+                </div>
+              )}
+              <div className="bk-pl-row">
+                <span>Taxes &amp; GST (12%)</span>
+                <span>+ ₹ {pricing.gstAndTax.toLocaleString('en-IN')}</span>
+              </div>
+            </div>
+
+            <div className="bk-sum-divider" />
+
+            <div className="bk-final-total">
+              <span>Final Booking Amount</span>
+              <strong>₹ {pricing.totalBookingAmount.toLocaleString('en-IN')}</strong>
+            </div>
+
+            <div className="bk-split-pay-box">
+              <div className="bk-sp-col">
+                <small>Advance Payment (30%)</small>
+                <strong className="bk-sp-emerald">₹ {pricing.advancePayment.toLocaleString('en-IN')}</strong>
+                <span>Pay now to lock dates</span>
+              </div>
+              <div className="bk-sp-sep" />
+              <div className="bk-sp-col">
+                <small>Remaining (70%)</small>
+                <strong>₹ {pricing.remainingAmount.toLocaleString('en-IN')}</strong>
+                <span>Pay at check-in</span>
+              </div>
+            </div>
+
+            <p className="bk-sum-note">
+              🛡️ Final pricing &amp; discount eligibility are verified on our server before confirmation.
             </p>
           </div>
         </aside>
-      </div>
+      </main>
 
-      {/* ========================================================
-          RAZORPAY SIMULATION POPUP MODAL
-          ======================================================== */}
+      {/* Payment Confirmation Modal */}
       {showRazorpayModal && (
-        <div className="bk-modal-backdrop">
+        <div className="bk-modal-backdrop" onClick={(e) => e.target === e.currentTarget && !isSubmitting && setShowRazorpayModal(false)}>
           <div className="bk-modal-card">
-            <div className="bk-modal-header">
-              <div className="bk-modal-brand">
-                <span className="bk-rzp-logo">⚡ Razorpay</span>
-                <span className="bk-rzp-secure">Trusted Business</span>
+            <div className="bk-modal-head">
+              <div>
+                <span className="bk-rzp-tag">⚡ Secure Checkout</span>
+                <h3>Complete Advance Payment</h3>
               </div>
-              <button
-                type="button"
-                className="bk-modal-close"
-                onClick={() => setShowRazorpayModal(false)}
-              >
-                ✕
-              </button>
+              <button type="button" disabled={isSubmitting} onClick={() => setShowRazorpayModal(false)}>✕</button>
             </div>
-
             <div className="bk-modal-body">
-              <div className="bk-rzp-summary-box">
-                <span className="bk-rzp-pay-for">Paying To: Whispering Pines Farmhouse</span>
-                <div className="bk-rzp-amount-badge">
-                  <span>Advance Deposit</span>
-                  <strong>₹ {pricing.advancePayment.toLocaleString()}</strong>
-                </div>
+              <div className="bk-modal-summary">
+                <span>{farmhouse.name}</span>
+                <strong>₹ {pricing.advancePayment.toLocaleString('en-IN')}</strong>
+                <small>30% Advance of ₹{pricing.totalBookingAmount.toLocaleString('en-IN')} total</small>
               </div>
-
-              <div className="bk-rzp-payment-selection">
-                <p className="bk-rzp-method-label">
-                  Paying via <strong>{PAYMENT_METHODS.find(p => p.id === paymentMethod)?.name}</strong>
-                </p>
-
-                {paymentMethod === 'UPI' && (
-                  <div className="bk-rzp-upi-view">
-                    <div className="bk-rzp-qr-mock">
-                      <div className="bk-qr-code">
-                        <span>📱 UPI QR CODE</span>
-                      </div>
-                      <p>Scan with Google Pay, PhonePe, or Paytm</p>
-                    </div>
-                    <div className="bk-or-sep">OR</div>
-                    <input
-                      type="text"
-                      className="bk-input-field"
-                      placeholder="Enter UPI VPA (e.g. mobile@upi)"
-                      defaultValue={mobileNumber ? `${mobileNumber}@upi` : ''}
-                    />
-                  </div>
-                )}
-
-                {paymentMethod === 'CARD' && (
-                  <div className="bk-rzp-card-view">
-                    <input type="text" className="bk-input-field" placeholder="Card Number (4532 •••• •••• ••••)" />
-                    <div className="bk-card-row">
-                      <input type="text" className="bk-input-field" placeholder="MM / YY" />
-                      <input type="password" maxLength={3} className="bk-input-field" placeholder="CVV" />
-                    </div>
-                  </div>
-                )}
-
-                {(paymentMethod === 'NET_BANKING' || paymentMethod === 'RAZORPAY') && (
-                  <div className="bk-rzp-bank-view">
-                    <select className="bk-input-field">
-                      <option>HDFC Bank</option>
-                      <option>State Bank of India</option>
-                      <option>ICICI Bank</option>
-                      <option>Axis Bank</option>
-                      <option>Kotak Mahindra Bank</option>
-                    </select>
-                  </div>
-                )}
+              <p className="bk-modal-method">
+                Payment Method: <strong>{PAYMENT_METHODS.find((p) => p.id === paymentMethod)?.name}</strong>
+              </p>
+              <div className="bk-modal-actions">
+                <button type="button" className="bk-btn-secondary" disabled={isSubmitting} onClick={() => setShowRazorpayModal(false)}>
+                  Cancel
+                </button>
+                <button type="button" className="bk-btn-primary" disabled={isSubmitting} onClick={handleConfirmPaymentAndBooking}>
+                  {isSubmitting ? 'Verifying & Confirming...' : `Confirm & Pay ₹ ${pricing.advancePayment.toLocaleString('en-IN')}`}
+                </button>
               </div>
-
-              <div className="bk-rzp-guarantee">
-                🔒 100% Safe 256-Bit SSL Encrypted Payment Process
-              </div>
-            </div>
-
-            <div className="bk-modal-footer">
-              <button
-                type="button"
-                className="bk-btn-secondary"
-                disabled={isSubmitting}
-                onClick={() => setShowRazorpayModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="bk-btn-primary bk-rzp-confirm-btn"
-                disabled={isSubmitting}
-                onClick={handleConfirmPaymentAndBooking}
-              >
-                {isSubmitting ? 'Verifying Transaction...' : `Pay ₹ ${pricing.advancePayment.toLocaleString()} & Confirm Booking ➔`}
-              </button>
             </div>
           </div>
         </div>

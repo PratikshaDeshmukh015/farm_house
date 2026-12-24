@@ -91,6 +91,8 @@ export const bookingAPI = {
     axios.get(
       `${API_BASE_URL}/bookings/check/availability?farmHouseId=${farmHouseId}&startDate=${startDate}&endDate=${endDate}&timeSlot=${timeSlot}`
     ),
+  getAvailabilityCalendar: (farmHouseId) =>
+    axios.get(`${API_BASE_URL}/bookings/farmhouse/${farmHouseId}/availability-calendar`),
   deleteBooking: (id) => axios.delete(`${API_BASE_URL}/bookings/${id}`),
 };
 
@@ -125,6 +127,10 @@ export const discountAPI = {
   // Public – no auth required
   getActiveDiscounts: () =>
     axios.get(`${API_BASE_URL}/discounts/active`),
+
+  // Public – eligible discounts for a specific farmhouse (plus global offers)
+  getDiscountsForFarmhouse: (farmhouseId) =>
+    axios.get(`${API_BASE_URL}/discounts/farmhouse/${farmhouseId}`),
 
   // Admin – all discounts
   getAllDiscounts: (requesterId) =>

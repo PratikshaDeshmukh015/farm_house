@@ -154,7 +154,9 @@ function AdminDashboard() {
   const [showDiscountModal, setShowDiscountModal] = useState(false);
   const [editingDiscount, setEditingDiscount] = useState(null);
   const [discountForm, setDiscountForm] = useState({
-    title: '', description: '', farmhouseType: 'ALL', farmhouseId: '', discountPercent: '',
+    title: '', description: '', discountCode: '', discountType: 'PERCENTAGE',
+    farmhouseType: 'ALL', farmhouseId: '', discountPercent: '', discountValue: '',
+    minBookingAmount: '', maxDiscountAmount: '', usageLimit: '',
     specialOffer: '', validFrom: '', validTo: '', isActive: true,
   });
   const [formData, setFormData] = useState({ name: '', location: '', description: '', pricePerDay: '', maxGuests: '', amenities: '', imageUrl: '' });
@@ -180,11 +182,21 @@ function AdminDashboard() {
     setEditingDiscount(discount);
     setDiscountForm(discount ? {
       title: discount.title || '', description: discount.description || '',
-      farmhouseType: discount.farmhouseType || 'ALL', farmhouseId: discount.farmhouseId ? String(discount.farmhouseId) : '', discountPercent: discount.discountPercent || '',
+      discountCode: discount.discountCode || '',
+      discountType: discount.discountType || 'PERCENTAGE',
+      farmhouseType: discount.farmhouseType || 'ALL',
+      farmhouseId: discount.farmhouseId ? String(discount.farmhouseId) : '',
+      discountPercent: discount.discountPercent ?? '',
+      discountValue: discount.discountValue ?? '',
+      minBookingAmount: discount.minBookingAmount ?? '',
+      maxDiscountAmount: discount.maxDiscountAmount ?? '',
+      usageLimit: discount.usageLimit ?? '',
       specialOffer: discount.specialOffer || '', validFrom: discount.validFrom || '',
       validTo: discount.validTo || '', isActive: discount.isActive !== false,
     } : {
-      title: '', description: '', farmhouseType: 'ALL', farmhouseId: '', discountPercent: '',
+      title: '', description: '', discountCode: '', discountType: 'PERCENTAGE',
+      farmhouseType: 'ALL', farmhouseId: '', discountPercent: '', discountValue: '',
+      minBookingAmount: '', maxDiscountAmount: '', usageLimit: '',
       specialOffer: '', validFrom: '', validTo: '', isActive: true,
     });
     setShowDiscountModal(true);
@@ -201,9 +213,15 @@ function AdminDashboard() {
       const payload = {
         title: discountForm.title,
         description: discountForm.description,
+        discountCode: discountForm.discountCode ? discountForm.discountCode.trim().toUpperCase() : null,
+        discountType: discountForm.discountType || 'PERCENTAGE',
         farmhouseType: discountForm.farmhouseType || 'ALL',
         farmhouseId: discountForm.farmhouseId ? parseInt(discountForm.farmhouseId, 10) : null,
-        discountPercent: parseFloat(discountForm.discountPercent),
+        discountPercent: discountForm.discountType === 'FIXED' ? 0 : parseFloat(discountForm.discountPercent || 0),
+        discountValue: discountForm.discountValue ? parseFloat(discountForm.discountValue) : null,
+        minBookingAmount: discountForm.minBookingAmount ? parseFloat(discountForm.minBookingAmount) : null,
+        maxDiscountAmount: discountForm.maxDiscountAmount ? parseFloat(discountForm.maxDiscountAmount) : null,
+        usageLimit: discountForm.usageLimit ? parseInt(discountForm.usageLimit, 10) : null,
         specialOffer: discountForm.specialOffer,
         validFrom: discountForm.validFrom ? discountForm.validFrom : null,
         validTo: discountForm.validTo ? discountForm.validTo : null,
@@ -1022,12 +1040,25 @@ function AdminDashboard() {
         <form onSubmit={saveDiscount} className="adm-form">
           <div className="adm-form-row">
             <div className="adm-form-group"><label>Title <span className="req">*</span></label><input required value={discountForm.title} onChange={e => setDiscountForm({ ...discountForm, title: e.target.value })} /></div>
-            <div className="adm-form-group"><label>Target Farmhouse</label><select value={discountForm.farmhouseId} onChange={e => setDiscountForm({ ...discountForm, farmhouseId: e.target.value })}><option value="">All Farmhouses (Category Level)</option>{farmhouses.map(fh => (<option key={fh.id} value={fh.id}>🏡 {fh.name}</option>))}</select></div>
+            <div className="adm-form-group"><label>Coupon Code</label><input placeholder="e.g. WEEKEND20" value={discountForm.discountCode} onChange={e => setDiscountForm({ ...discountForm, discountCode: e.target.value.toUpperCase() })} /></div>
+          </div>
+          <div className="adm-form-row">
+            <div className="adm-form-group"><label>Target Farmhouse</label><select value={discountForm.farmhouseId} onChange={e => setDiscountForm({ ...discountForm, farmhouseId: e.target.value })}><option value="">All Farmhouses (Global Offer)</option>{farmhouses.map(fh => (<option key={fh.id} value={fh.id}>🏡 {fh.name}</option>))}</select></div>
             <div className="adm-form-group"><label>Farmhouse Type</label><select value={discountForm.farmhouseType} onChange={e => setDiscountForm({ ...discountForm, farmhouseType: e.target.value })}><option value="ALL">All Farmhouses</option><option value="ZEN_RETREAT">Zen Retreat</option><option value="POOL_PARTY">Pool Party</option><option value="ADVENTURE_WOODS">Adventure Woods</option><option value="HERITAGE_PALACE">Heritage Palace</option></select></div>
           </div>
           <div className="adm-form-row">
-            <div className="adm-form-group"><label>Discount % <span className="req">*</span> (Set 0 for No Discount)</label><input required type="number" min="0" max="99.99" step="0.1" value={discountForm.discountPercent} onChange={e => setDiscountForm({ ...discountForm, discountPercent: e.target.value })} /></div>
+            <div className="adm-form-group"><label>Discount Type</label><select value={discountForm.discountType} onChange={e => setDiscountForm({ ...discountForm, discountType: e.target.value })}><option value="PERCENTAGE">Percentage (% OFF)</option><option value="FIXED">Fixed Amount (₹ OFF)</option></select></div>
+            {discountForm.discountType === 'FIXED' ? (
+              <div className="adm-form-group"><label>Discount Amount (₹) <span className="req">*</span></label><input required type="number" min="1" step="1" value={discountForm.discountValue} onChange={e => setDiscountForm({ ...discountForm, discountValue: e.target.value })} /></div>
+            ) : (
+              <div className="adm-form-group"><label>Discount % <span className="req">*</span></label><input required type="number" min="0" max="99.99" step="0.1" value={discountForm.discountPercent} onChange={e => setDiscountForm({ ...discountForm, discountPercent: e.target.value })} /></div>
+            )}
             <div className="adm-form-group"><label>Status</label><select value={String(discountForm.isActive)} onChange={e => setDiscountForm({ ...discountForm, isActive: e.target.value === 'true' })}><option value="true">Active</option><option value="false">Inactive</option></select></div>
+          </div>
+          <div className="adm-form-row">
+            <div className="adm-form-group"><label>Min Booking Amount (₹)</label><input type="number" min="0" placeholder="Optional" value={discountForm.minBookingAmount} onChange={e => setDiscountForm({ ...discountForm, minBookingAmount: e.target.value })} /></div>
+            <div className="adm-form-group"><label>Max Discount Cap (₹)</label><input type="number" min="0" placeholder="Optional" value={discountForm.maxDiscountAmount} onChange={e => setDiscountForm({ ...discountForm, maxDiscountAmount: e.target.value })} /></div>
+            <div className="adm-form-group"><label>Usage Limit</label><input type="number" min="1" placeholder="Unlimited" value={discountForm.usageLimit} onChange={e => setDiscountForm({ ...discountForm, usageLimit: e.target.value })} /></div>
           </div>
           <div className="adm-form-row">
             <div className="adm-form-group"><label>Valid from</label><input type="date" value={discountForm.validFrom} onChange={e => setDiscountForm({ ...discountForm, validFrom: e.target.value })} /></div>
