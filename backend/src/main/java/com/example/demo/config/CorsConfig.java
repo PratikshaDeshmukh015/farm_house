@@ -16,8 +16,9 @@ public class CorsConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(Collections.singletonList(
-            "https://farmhouse-trips.vercel.app"
+        configuration.setAllowedOrigins(Arrays.asList(
+            "https://farmhouse-trips.vercel.app",
+            "http://localhost:5173"
         ));
         configuration.setAllowedMethods(Arrays.asList(
             "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"

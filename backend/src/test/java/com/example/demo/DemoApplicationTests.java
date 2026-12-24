@@ -17,7 +17,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class DemoApplicationTests {
 
-	private static final String FRONTEND_ORIGIN = "https://farmhouse-trips.vercel.app";
+	private static final String[] FRONTEND_ORIGINS = {
+		"https://farmhouse-trips.vercel.app",
+		"http://localhost:5173"
+	};
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -28,15 +31,17 @@ class DemoApplicationTests {
 
 	@Test
 	void authPreflightAllowsFrontendOriginAndCredentials() throws Exception {
-		for (String path : new String[] {"/api/auth/login", "/api/auth/register"}) {
-			mockMvc.perform(options(path)
-					.header("Origin", FRONTEND_ORIGIN)
-					.header("Access-Control-Request-Method", "POST")
-					.header("Access-Control-Request-Headers", "content-type,authorization"))
-				.andExpect(status().isOk())
-				.andExpect(header().string("Access-Control-Allow-Origin", FRONTEND_ORIGIN))
-				.andExpect(header().string("Access-Control-Allow-Credentials", "true"))
-				.andExpect(header().string("Access-Control-Allow-Methods", containsString("POST")));
+		for (String origin : FRONTEND_ORIGINS) {
+			for (String path : new String[] {"/api/auth/login", "/api/auth/register"}) {
+				mockMvc.perform(options(path)
+						.header("Origin", origin)
+						.header("Access-Control-Request-Method", "POST")
+						.header("Access-Control-Request-Headers", "content-type,authorization"))
+					.andExpect(status().isOk())
+					.andExpect(header().string("Access-Control-Allow-Origin", origin))
+					.andExpect(header().string("Access-Control-Allow-Credentials", "true"))
+					.andExpect(header().string("Access-Control-Allow-Methods", containsString("POST")));
+			}
 		}
 	}
 
@@ -51,10 +56,10 @@ class DemoApplicationTests {
 	@Test
 	void loginRouteIsReachableWithoutCsrfToken() throws Exception {
 		mockMvc.perform(post("/api/auth/login")
-				.header("Origin", FRONTEND_ORIGIN)
+				.header("Origin", FRONTEND_ORIGINS[0])
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"email\":\"missing-user@example.invalid\",\"password\":\"invalid\"}"))
-			.andExpect(header().string("Access-Control-Allow-Origin", FRONTEND_ORIGIN))
+			.andExpect(header().string("Access-Control-Allow-Origin", FRONTEND_ORIGINS[0]))
 			.andExpect(status().isUnauthorized());
 	}
 }

@@ -9,11 +9,14 @@ import com.example.demo.repository.FarmHouseRepository;
 import com.example.demo.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -33,10 +36,23 @@ public class BookingService {
     
     @Autowired
     private EmailService emailService;
+
+    @Autowired
+    private DiscountService discountService;
+
+    private static final Map<String, Double> FACILITY_PRICES = Map.of(
+        "pool", 1200.0,
+        "dining", 1800.0,
+        "dj", 2500.0,
+        "bonfire", 900.0,
+        "bbq", 1500.0,
+        "cinema", 1400.0
+    );
     
     /**
-     * Create a new booking
+     * Create a new booking with server-side pricing, discount validation, and double-booking prevention.
      */
+    @Transactional
     public BookingDTO createBooking(BookingDTO dto, Long userId) {
         // Validate user
         Optional<User> userOptional = userRepository.findById(userId);
@@ -75,6 +91,16 @@ public class BookingService {
         }
 
         Booking.TimeSlot timeSlot = parseTimeSlot(dto.getTimeSlot());
+
+        // Enforce guest capacity
+        int totalGuests = dto.getNumberOfGuests() != null ? dto.getNumberOfGuests()
+                : ((dto.getAdults() != null ? dto.getAdults() : 1) + (dto.getChildren() != null ? dto.getChildren() : 0));
+        if (totalGuests < 1) {
+            throw new RuntimeException("At least 1 guest is required for a booking");
+        }
+        if (farmHouse.getMaxGuests() != null && totalGuests > farmHouse.getMaxGuests()) {
+            throw new RuntimeException("Total guests (" + totalGuests + ") exceeds maximum capacity of " + farmHouse.getMaxGuests() + " guests for this farmhouse");
+        }
         
         // Check date conflicts
         List<Booking> conflicts = bookingRepository.findConflictingBookings(
@@ -87,11 +113,34 @@ public class BookingService {
             throw new RuntimeException("Farm house is already booked for these dates and time slot");
         }
         
-        // Calculate total price (use client calculated total including discounts/add-ons/taxes if provided, else fallback)
-        long numberOfDays = Math.max(1, ChronoUnit.DAYS.between(dto.getStartDate(), dto.getEndDate()));
-        double totalPrice = (dto.getTotalPrice() != null && dto.getTotalPrice() > 0)
-                ? dto.getTotalPrice()
-                : (numberOfDays * farmHouse.getPricePerDay());
+        // Server-side pricing calculation (consistent with frontend)
+        boolean isDayPicnic = "DAY_PICNIC".equalsIgnoreCase(dto.getBookingType())
+                || (dto.getBookingType() == null && (timeSlot == Booking.TimeSlot.DAY || timeSlot == Booking.TimeSlot.AM));
+        long numberOfDays = isDayPicnic
+                ? 1L
+                : Math.max(1L, ChronoUnit.DAYS.between(dto.getStartDate(), dto.getEndDate()));
+
+        double rateMultiplier = resolveRateMultiplier(dto.getBookingType(), timeSlot);
+        double baseAmount = Math.round(farmHouse.getPricePerDay() * rateMultiplier * numberOfDays);
+        double facilitiesAmount = calculateFacilitiesAmount(dto.getSelectedFacilities(), totalGuests, numberOfDays, dto.getFacilitiesAmount());
+        double subtotal = baseAmount + facilitiesAmount;
+
+        // Re-validate discount on backend if provided
+        double discountAmount = 0.0;
+        if (dto.getDiscountId() != null || (dto.getDiscountCode() != null && !dto.getDiscountCode().isBlank())) {
+            discountAmount = discountService.validateAndApplyDiscountForBooking(
+                farmHouse.getId(),
+                dto.getDiscountId(),
+                dto.getDiscountCode(),
+                subtotal
+            );
+        }
+
+        double discountedTotal = Math.max(0.0, subtotal - discountAmount);
+        double taxAmount = Math.round(discountedTotal * 0.12);
+        double totalPrice = discountedTotal + taxAmount;
+        double advanceAmount = Math.round(totalPrice * 0.30);
+        double remainingAmount = totalPrice - advanceAmount;
         
         // Create booking
         Booking booking = new Booking();
@@ -100,8 +149,21 @@ public class BookingService {
         booking.setStartDate(dto.getStartDate());
         booking.setEndDate(dto.getEndDate());
         booking.setTimeSlot(timeSlot);
+        booking.setBookingType(dto.getBookingType());
+        booking.setNumberOfGuests(totalGuests);
+        booking.setAdults(dto.getAdults() != null ? dto.getAdults() : totalGuests);
+        booking.setChildren(dto.getChildren() != null ? dto.getChildren() : 0);
+        booking.setSelectedFacilities(dto.getSelectedFacilities());
+        booking.setBaseAmount(baseAmount);
+        booking.setFacilitiesAmount(facilitiesAmount);
+        booking.setDiscountId(dto.getDiscountId());
+        booking.setDiscountCode(dto.getDiscountCode() != null ? dto.getDiscountCode().trim().toUpperCase() : null);
+        booking.setDiscountAmount(discountAmount);
+        booking.setTaxAmount(taxAmount);
         booking.setTotalPrice(totalPrice);
-        booking.setNumberOfGuests(dto.getNumberOfGuests());
+        booking.setAdvanceAmount(advanceAmount);
+        booking.setRemainingAmount(remainingAmount);
+        booking.setPaymentMethod(dto.getPaymentMethod());
         booking.setSpecialRequirements(dto.getSpecialRequirements());
         booking.setStatus(Booking.BookingStatus.PENDING);
         
@@ -216,6 +278,53 @@ public class BookingService {
         return conflicts.stream().noneMatch(booking -> slotsOverlap(booking.getTimeSlot(), timeSlot));
     }
 
+    /**
+     * Returns non-cancelled booked date ranges and time slots for the interactive calendar.
+     */
+    public List<Map<String, Object>> getBookedCalendarSlots(Long farmHouseId) {
+        FarmHouse farmHouse = farmHouseRepository.findById(farmHouseId)
+                .orElseThrow(() -> new RuntimeException("Farm house not found"));
+        return bookingRepository.findByFarmHouse(farmHouse).stream()
+                .filter(b -> b.getStatus() != Booking.BookingStatus.CANCELLED)
+                .map(b -> {
+                    Map<String, Object> slot = new HashMap<>();
+                    slot.put("startDate", b.getStartDate().toString());
+                    slot.put("endDate", b.getEndDate().toString());
+                    slot.put("timeSlot", b.getTimeSlot() != null ? b.getTimeSlot().name() : "FULL_DAY");
+                    slot.put("status", b.getStatus().name());
+                    return slot;
+                })
+                .collect(Collectors.toList());
+    }
+
+    private double resolveRateMultiplier(String bookingType, Booking.TimeSlot timeSlot) {
+        if ("DAY_PICNIC".equalsIgnoreCase(bookingType)) return 0.60;
+        if ("NIGHT_STAY".equalsIgnoreCase(bookingType)) return 0.75;
+        if ("FULL_DAY".equalsIgnoreCase(bookingType)) return 1.00;
+        if (timeSlot == Booking.TimeSlot.DAY || timeSlot == Booking.TimeSlot.AM) return 0.60;
+        if (timeSlot == Booking.TimeSlot.NIGHT || timeSlot == Booking.TimeSlot.PM) return 0.75;
+        return 1.00;
+    }
+
+    private double calculateFacilitiesAmount(String selectedFacilities, int totalGuests, long nights, Double fallbackAmount) {
+        if (selectedFacilities == null || selectedFacilities.isBlank()) {
+            return fallbackAmount != null && fallbackAmount > 0 ? fallbackAmount : 0.0;
+        }
+        double sum = 0.0;
+        for (String raw : selectedFacilities.split(",")) {
+            String key = raw.trim().toLowerCase();
+            Double unitPrice = FACILITY_PRICES.get(key);
+            if (unitPrice != null) {
+                if ("dining".equals(key)) {
+                    sum += unitPrice * totalGuests * nights;
+                } else {
+                    sum += unitPrice;
+                }
+            }
+        }
+        return sum;
+    }
+
     private Booking.TimeSlot parseTimeSlot(String timeSlot) {
         if (timeSlot == null || timeSlot.isBlank()) {
             throw new RuntimeException("Time slot must be AM or PM (or FULL_DAY)");
@@ -259,8 +368,21 @@ public class BookingService {
         dto.setStartDate(booking.getStartDate());
         dto.setEndDate(booking.getEndDate());
         dto.setTimeSlot(booking.getTimeSlot() == null ? null : booking.getTimeSlot().name());
+        dto.setBookingType(booking.getBookingType());
         dto.setTotalPrice(booking.getTotalPrice());
         dto.setNumberOfGuests(booking.getNumberOfGuests());
+        dto.setAdults(booking.getAdults());
+        dto.setChildren(booking.getChildren());
+        dto.setSelectedFacilities(booking.getSelectedFacilities());
+        dto.setBaseAmount(booking.getBaseAmount());
+        dto.setFacilitiesAmount(booking.getFacilitiesAmount());
+        dto.setDiscountId(booking.getDiscountId());
+        dto.setDiscountCode(booking.getDiscountCode());
+        dto.setDiscountAmount(booking.getDiscountAmount());
+        dto.setTaxAmount(booking.getTaxAmount());
+        dto.setAdvanceAmount(booking.getAdvanceAmount());
+        dto.setRemainingAmount(booking.getRemainingAmount());
+        dto.setPaymentMethod(booking.getPaymentMethod());
         dto.setSpecialRequirements(booking.getSpecialRequirements());
         dto.setStatus(booking.getStatus().toString());
         return dto;

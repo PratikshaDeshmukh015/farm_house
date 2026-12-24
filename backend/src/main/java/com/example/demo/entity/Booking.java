@@ -38,7 +38,27 @@ public class Booking {
     private Double totalPrice;
     
     private Integer numberOfGuests;
-    
+
+    private Integer adults;
+
+    private Integer children;
+
+    @Column(name = "booking_type", length = 30)
+    private String bookingType;
+
+    @Column(name = "selected_facilities", columnDefinition = "TEXT")
+    private String selectedFacilities;
+
+    private Double baseAmount;
+    private Double facilitiesAmount;
+    private Long discountId;
+    private String discountCode;
+    private Double discountAmount;
+    private Double taxAmount;
+    private Double advanceAmount;
+    private Double remainingAmount;
+    private String paymentMethod;
+
     private String specialRequirements;
     
     @Column(nullable = false)

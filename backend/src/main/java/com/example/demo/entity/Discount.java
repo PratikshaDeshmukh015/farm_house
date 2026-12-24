@@ -36,8 +36,30 @@ public class Discount {
     @JoinColumn(name = "farmhouse_id", nullable = true)
     private FarmHouse farmhouse;
 
+    @Column(name = "discount_code", length = 50)
+    private String discountCode;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "discount_type", length = 20)
+    private DiscountType discountType = DiscountType.PERCENTAGE;
+
     @Column(name = "discount_percent", nullable = false)
-    private Double discountPercent;
+    private Double discountPercent = 0.0;
+
+    @Column(name = "discount_value")
+    private Double discountValue;
+
+    @Column(name = "max_discount_amount")
+    private Double maxDiscountAmount;
+
+    @Column(name = "min_booking_amount")
+    private Double minBookingAmount;
+
+    @Column(name = "usage_limit")
+    private Integer usageLimit;
+
+    @Column(name = "used_count")
+    private Integer usedCount = 0;
 
     @Column(name = "special_offer", columnDefinition = "TEXT")
     private String specialOffer;
@@ -72,5 +94,10 @@ public class Discount {
         ADVENTURE_WOODS,
         HERITAGE_PALACE,
         ALL
+    }
+
+    public enum DiscountType {
+        PERCENTAGE,
+        FIXED
     }
 }

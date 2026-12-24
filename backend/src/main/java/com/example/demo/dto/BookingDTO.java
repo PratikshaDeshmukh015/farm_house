@@ -19,6 +19,19 @@ public class BookingDTO {
     private String timeSlot;
     private Double totalPrice;
     private Integer numberOfGuests;
+    private Integer adults;
+    private Integer children;
+    private String bookingType;
+    private String selectedFacilities;
+    private Double baseAmount;
+    private Double facilitiesAmount;
+    private Long discountId;
+    private String discountCode;
+    private Double discountAmount;
+    private Double taxAmount;
+    private Double advanceAmount;
+    private Double remainingAmount;
+    private String paymentMethod;
     private String specialRequirements;
     private String status;
 }

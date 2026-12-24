@@ -52,6 +52,51 @@ public class DiscountController {
     }
 
     // ──────────────────────────────────────────────────────────────────────────
+    // PUBLIC — Farmhouse-specific & global eligible discounts
+    // GET /api/discounts/farmhouse/{farmhouseId}
+    // ──────────────────────────────────────────────────────────────────────────
+    @GetMapping("/farmhouse/{farmhouseId}")
+    public ResponseEntity<?> getDiscountsForFarmhouse(@PathVariable Long farmhouseId) {
+        try {
+            List<DiscountDTO> discounts = discountService.getDiscountsForFarmhouse(farmhouseId);
+            Map<String, Object> response = new HashMap<>();
+            response.put("success", true);
+            response.put("discounts", discounts);
+            response.put("count", discounts.size());
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return errorResponse(e, HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // PUBLIC — Validate & calculate discount for booking
+    // POST /api/discounts/validate
+    // ──────────────────────────────────────────────────────────────────────────
+    @PostMapping("/validate")
+    public ResponseEntity<?> validateDiscount(@RequestBody Map<String, Object> payload) {
+        try {
+            Long farmhouseId = payload.get("farmhouseId") != null
+                    ? Long.valueOf(payload.get("farmhouseId").toString()) : null;
+            Long discountId = payload.get("discountId") != null
+                    ? Long.valueOf(payload.get("discountId").toString()) : null;
+            String discountCode = payload.get("discountCode") != null
+                    ? payload.get("discountCode").toString() : null;
+            Double bookingAmount = payload.get("bookingAmount") != null
+                    ? Double.valueOf(payload.get("bookingAmount").toString()) : 0.0;
+
+            Map<String, Object> validation = discountService.validateDiscountForBooking(
+                    farmhouseId, discountId, discountCode, bookingAmount);
+            Map<String, Object> response = new HashMap<>();
+            response.put("success", true);
+            response.putAll(validation);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return errorResponse(e, HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
     // ADMIN — All discounts
     // GET /api/discounts
     // Header: requester-id (must be ADMIN or SUPERADMIN)

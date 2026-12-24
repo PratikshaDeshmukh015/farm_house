@@ -196,6 +196,27 @@ public class BookingController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
         }
     }
+
+    /**
+     * Get booked calendar slots for a farmhouse (non-cancelled bookings)
+     * GET /api/bookings/farmhouse/:farmHouseId/availability-calendar
+     */
+    @GetMapping("/farmhouse/{farmHouseId}/availability-calendar")
+    public ResponseEntity<?> getFarmHouseAvailabilityCalendar(@PathVariable Long farmHouseId) {
+        try {
+            List<Map<String, Object>> bookedSlots = bookingService.getBookedCalendarSlots(farmHouseId);
+            Map<String, Object> response = new HashMap<>();
+            response.put("success", true);
+            response.put("bookedSlots", bookedSlots);
+            response.put("count", bookedSlots.size());
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("success", false);
+            error.put("message", e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+        }
+    }
     
     /**
      * Delete booking

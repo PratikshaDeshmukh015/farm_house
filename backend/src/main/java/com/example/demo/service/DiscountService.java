@@ -38,9 +38,60 @@ public class DiscountService {
     public List<DiscountDTO> getAllActiveDiscounts() {
         return discountRepository.findActiveDiscounts(LocalDate.now())
                 .stream()
-                .filter(d -> d.getDiscountPercent() != null && d.getDiscountPercent() > 0)
+                .filter(this::hasPositiveValue)
+                .filter(this::isWithinUsageLimit)
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Returns active, non-expired, usage-available discounts applicable to a specific farmhouse
+     * (either assigned directly to that farmhouse or global offers with farmhouse == null).
+     */
+    public List<DiscountDTO> getDiscountsForFarmhouse(Long farmhouseId) {
+        if (farmhouseId != null && !farmHouseRepository.existsById(farmhouseId)) {
+            throw new RuntimeException("Farmhouse not found with id: " + farmhouseId);
+        }
+        return discountRepository.findActiveDiscounts(LocalDate.now())
+                .stream()
+                .filter(this::hasPositiveValue)
+                .filter(this::isWithinUsageLimit)
+                .filter(d -> d.getFarmhouse() == null
+                        || (farmhouseId != null && d.getFarmhouse().getId().equals(farmhouseId)))
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Validates a discount (by id or coupon code) against a farmhouse and booking subtotal,
+     * returning the validated DiscountDTO and calculated discountAmount.
+     */
+    public java.util.Map<String, Object> validateDiscountForBooking(
+            Long farmhouseId, Long discountId, String discountCode, Double bookingAmount) {
+        double amount = bookingAmount != null ? bookingAmount : 0.0;
+        Discount discount = resolveAndValidateDiscount(farmhouseId, discountId, discountCode, amount);
+        double discountAmount = calculateDiscountAmount(discount, amount);
+
+        java.util.Map<String, Object> result = new java.util.HashMap<>();
+        result.put("valid", true);
+        result.put("discount", convertToDTO(discount));
+        result.put("discountAmount", discountAmount);
+        result.put("message", "Offer applied successfully");
+        return result;
+    }
+
+    /**
+     * Validates and computes the exact discount amount on the backend for booking creation.
+     */
+    public double validateAndApplyDiscountForBooking(
+            Long farmhouseId, Long discountId, String discountCode, Double bookingAmount) {
+        double amount = bookingAmount != null ? bookingAmount : 0.0;
+        Discount discount = resolveAndValidateDiscount(farmhouseId, discountId, discountCode, amount);
+        double discountAmount = calculateDiscountAmount(discount, amount);
+        int currentUsed = discount.getUsedCount() == null ? 0 : discount.getUsedCount();
+        discount.setUsedCount(currentUsed + 1);
+        discountRepository.save(discount);
+        return discountAmount;
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -101,8 +152,15 @@ public class DiscountService {
         Discount discount = new Discount();
         discount.setTitle(dto.getTitle());
         discount.setDescription(dto.getDescription());
+        discount.setDiscountCode(normalizeCode(dto.getDiscountCode()));
+        discount.setDiscountType(dto.getDiscountType() != null ? dto.getDiscountType() : Discount.DiscountType.PERCENTAGE);
         discount.setFarmhouseType(dto.getFarmhouseType() == null ? Discount.FarmhouseType.ALL : dto.getFarmhouseType());
-        discount.setDiscountPercent(dto.getDiscountPercent());
+        discount.setDiscountPercent(dto.getDiscountPercent() != null ? dto.getDiscountPercent() : 0.0);
+        discount.setDiscountValue(dto.getDiscountValue());
+        discount.setMaxDiscountAmount(dto.getMaxDiscountAmount());
+        discount.setMinBookingAmount(dto.getMinBookingAmount());
+        discount.setUsageLimit(dto.getUsageLimit());
+        discount.setUsedCount(dto.getUsedCount() != null ? dto.getUsedCount() : 0);
         discount.setSpecialOffer(dto.getSpecialOffer());
         discount.setValidFrom(dto.getValidFrom());
         discount.setValidTo(dto.getValidTo());
@@ -148,8 +206,14 @@ public class DiscountService {
 
         if (dto.getTitle() != null)          discount.setTitle(dto.getTitle());
         if (dto.getDescription() != null)    discount.setDescription(dto.getDescription());
+        if (dto.getDiscountCode() != null)   discount.setDiscountCode(normalizeCode(dto.getDiscountCode()));
+        if (dto.getDiscountType() != null)   discount.setDiscountType(dto.getDiscountType());
         if (dto.getFarmhouseType() != null)  discount.setFarmhouseType(dto.getFarmhouseType());
         if (dto.getDiscountPercent() != null) discount.setDiscountPercent(dto.getDiscountPercent());
+        if (dto.getDiscountValue() != null)  discount.setDiscountValue(dto.getDiscountValue());
+        if (dto.getMaxDiscountAmount() != null) discount.setMaxDiscountAmount(dto.getMaxDiscountAmount());
+        if (dto.getMinBookingAmount() != null)  discount.setMinBookingAmount(dto.getMinBookingAmount());
+        if (dto.getUsageLimit() != null)     discount.setUsageLimit(dto.getUsageLimit());
         if (dto.getSpecialOffer() != null)   discount.setSpecialOffer(dto.getSpecialOffer());
         if (dto.getValidFrom() != null)      discount.setValidFrom(dto.getValidFrom());
         if (dto.getValidTo() != null)        discount.setValidTo(dto.getValidTo());
@@ -222,10 +286,19 @@ public class DiscountService {
         if (dto.getTitle() == null || dto.getTitle().isBlank()) {
             throw new IllegalArgumentException("Discount title is required");
         }
-        if (dto.getDiscountPercent() == null
-                || dto.getDiscountPercent() < 0
-                || dto.getDiscountPercent() >= 100) {
-            throw new IllegalArgumentException("Discount must be between 0 and 99 percent");
+        Discount.DiscountType type = dto.getDiscountType() != null
+                ? dto.getDiscountType()
+                : Discount.DiscountType.PERCENTAGE;
+        if (type == Discount.DiscountType.FIXED) {
+            if (dto.getDiscountValue() == null || dto.getDiscountValue() <= 0) {
+                throw new IllegalArgumentException("Fixed discount amount must be greater than 0");
+            }
+        } else {
+            if (dto.getDiscountPercent() == null
+                    || dto.getDiscountPercent() < 0
+                    || dto.getDiscountPercent() >= 100) {
+                throw new IllegalArgumentException("Discount must be between 0 and 99 percent");
+            }
         }
         if (dto.getValidFrom() != null && dto.getValidTo() != null
                 && dto.getValidFrom().isAfter(dto.getValidTo())) {
@@ -236,11 +309,98 @@ public class DiscountService {
     private void validateDiscount(DiscountDTO dto, Discount existing) {
         DiscountDTO candidate = new DiscountDTO();
         candidate.setTitle(dto.getTitle() == null ? existing.getTitle() : dto.getTitle());
+        candidate.setDiscountType(dto.getDiscountType() == null ? existing.getDiscountType() : dto.getDiscountType());
         candidate.setDiscountPercent(dto.getDiscountPercent() == null
                 ? existing.getDiscountPercent() : dto.getDiscountPercent());
+        candidate.setDiscountValue(dto.getDiscountValue() == null
+                ? existing.getDiscountValue() : dto.getDiscountValue());
         candidate.setValidFrom(dto.getValidFrom() == null ? existing.getValidFrom() : dto.getValidFrom());
         candidate.setValidTo(dto.getValidTo() == null ? existing.getValidTo() : dto.getValidTo());
         validateDiscount(candidate);
+    }
+
+    private String normalizeCode(String code) {
+        if (code == null || code.isBlank()) {
+            return null;
+        }
+        return code.trim().toUpperCase();
+    }
+
+    private boolean hasPositiveValue(Discount d) {
+        if (d.getDiscountType() == Discount.DiscountType.FIXED) {
+            return d.getDiscountValue() != null && d.getDiscountValue() > 0;
+        }
+        return d.getDiscountPercent() != null && d.getDiscountPercent() > 0;
+    }
+
+    private boolean isWithinUsageLimit(Discount d) {
+        if (d.getUsageLimit() == null || d.getUsageLimit() <= 0) {
+            return true;
+        }
+        int used = d.getUsedCount() == null ? 0 : d.getUsedCount();
+        return used < d.getUsageLimit();
+    }
+
+    private Discount resolveAndValidateDiscount(Long farmhouseId, Long discountId, String discountCode, double bookingAmount) {
+        Discount discount = null;
+        if (discountId != null) {
+            discount = discountRepository.findById(discountId)
+                    .orElseThrow(() -> new IllegalArgumentException("Selected discount offer does not exist"));
+        } else if (discountCode != null && !discountCode.isBlank()) {
+            discount = discountRepository.findByDiscountCodeIgnoreCase(discountCode.trim())
+                    .orElseThrow(() -> new IllegalArgumentException("Invalid or unrecognized coupon code: " + discountCode.trim().toUpperCase()));
+        } else {
+            throw new IllegalArgumentException("Please provide a discount offer or coupon code");
+        }
+
+        if (!Boolean.TRUE.equals(discount.getIsActive())) {
+            throw new IllegalArgumentException("This discount offer is currently inactive");
+        }
+
+        LocalDate today = LocalDate.now();
+        if (discount.getValidFrom() != null && today.isBefore(discount.getValidFrom())) {
+            throw new IllegalArgumentException("This offer is not active yet (starts on " + discount.getValidFrom() + ")");
+        }
+        if (discount.getValidTo() != null && today.isAfter(discount.getValidTo())) {
+            throw new IllegalArgumentException("This discount offer has expired on " + discount.getValidTo());
+        }
+
+        if (discount.getFarmhouse() != null && (farmhouseId == null || !discount.getFarmhouse().getId().equals(farmhouseId))) {
+            throw new IllegalArgumentException("This offer is only valid for " + discount.getFarmhouse().getName());
+        }
+
+        if (!isWithinUsageLimit(discount)) {
+            throw new IllegalArgumentException("This discount offer has reached its maximum usage limit");
+        }
+
+        if (!hasPositiveValue(discount)) {
+            throw new IllegalArgumentException("This discount offer has no discount value configured");
+        }
+
+        if (discount.getMinBookingAmount() != null && discount.getMinBookingAmount() > 0
+                && bookingAmount < discount.getMinBookingAmount()) {
+            throw new IllegalArgumentException(
+                    "Minimum booking amount of ₹" + Math.round(discount.getMinBookingAmount()) + " is required for this offer");
+        }
+
+        return discount;
+    }
+
+    private double calculateDiscountAmount(Discount discount, double bookingAmount) {
+        if (bookingAmount <= 0) {
+            return 0.0;
+        }
+        double rawDiscount;
+        if (discount.getDiscountType() == Discount.DiscountType.FIXED) {
+            rawDiscount = discount.getDiscountValue() != null ? discount.getDiscountValue() : 0.0;
+        } else {
+            double pct = discount.getDiscountPercent() != null ? discount.getDiscountPercent() : 0.0;
+            rawDiscount = Math.round((bookingAmount * pct) / 100.0);
+            if (discount.getMaxDiscountAmount() != null && discount.getMaxDiscountAmount() > 0) {
+                rawDiscount = Math.min(rawDiscount, discount.getMaxDiscountAmount());
+            }
+        }
+        return Math.min(bookingAmount, Math.max(0.0, Math.round(rawDiscount)));
     }
 
     private DiscountDTO convertToDTO(Discount d) {
@@ -248,12 +408,19 @@ public class DiscountService {
         dto.setId(d.getId());
         dto.setTitle(d.getTitle());
         dto.setDescription(d.getDescription());
+        dto.setDiscountCode(d.getDiscountCode());
+        dto.setDiscountType(d.getDiscountType() != null ? d.getDiscountType() : Discount.DiscountType.PERCENTAGE);
         dto.setFarmhouseType(d.getFarmhouseType());
         if (d.getFarmhouse() != null) {
             dto.setFarmhouseId(d.getFarmhouse().getId());
             dto.setFarmhouseName(d.getFarmhouse().getName());
         }
         dto.setDiscountPercent(d.getDiscountPercent());
+        dto.setDiscountValue(d.getDiscountValue());
+        dto.setMaxDiscountAmount(d.getMaxDiscountAmount());
+        dto.setMinBookingAmount(d.getMinBookingAmount());
+        dto.setUsageLimit(d.getUsageLimit());
+        dto.setUsedCount(d.getUsedCount());
         dto.setSpecialOffer(d.getSpecialOffer());
         dto.setValidFrom(d.getValidFrom());
         dto.setValidTo(d.getValidTo());
