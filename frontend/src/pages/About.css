@@ -81,9 +81,7 @@
 .about-hero h1 em,
 .about-final-cta h2 em,
 .about-story-copy h2 em,
-.about-section-heading h2 em,
-.about-testimonial-heading h2 em,
-.about-offers-copy h2 em {
+.about-section-heading h2 em {
   color: #d5e3c6;
   font-weight: 400;
 }
@@ -256,9 +254,7 @@
 }
 
 .about-story-copy h2,
-.about-section-heading h2,
-.about-testimonial-heading h2,
-.about-offers-copy h2 {
+.about-section-heading h2 {
   margin: 17px 0 19px;
   color: var(--about-forest);
   font-family: var(--font-heading, Georgia, serif);
@@ -309,6 +305,30 @@
   background: var(--about-cream);
 }
 
+.about-stats-section {
+  color: #fffaf0;
+  background-color: var(--about-deep);
+  background-image:
+    linear-gradient(rgba(16, 47, 34, 0.55), rgba(16, 47, 34, 0.55)),
+    linear-gradient(110deg, rgba(10, 31, 22, 0.18), transparent 52%, rgba(10, 31, 22, 0.14)),
+    url('/hero-bg.jpg');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.about-stats-section .about-eyebrow {
+  color: #e2ebdb;
+}
+
+.about-stats-section .about-section-heading h2 {
+  color: #fffaf0;
+}
+
+.about-stats-section .about-section-heading h2 em {
+  color: #e3ddbd;
+}
+
 .about-section-heading {
   display: flex;
   align-items: end;
@@ -349,10 +369,11 @@
   flex-direction: column;
   align-items: flex-start;
   padding: 25px 26px 22px;
-  border: 1px solid rgba(23, 63, 45, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.48);
   border-radius: 4px;
-  background: var(--about-paper);
-  box-shadow: 0 12px 35px rgba(24, 51, 35, 0.035);
+  background: rgba(255, 254, 250, 0.91);
+  box-shadow: 0 12px 35px rgba(8, 24, 16, 0.16);
+  backdrop-filter: blur(7px);
   animation: about-card-in 560ms ease both;
   animation-delay: calc(var(--card-order, 0) * 90ms);
   transition: transform 220ms ease, box-shadow 220ms ease;
@@ -362,6 +383,10 @@
 .about-feature-card:hover {
   transform: translateY(-5px);
   box-shadow: 0 18px 38px rgba(24, 51, 35, 0.1);
+}
+
+.about-stats-section .about-stat-card:hover {
+  box-shadow: 0 18px 38px rgba(8, 24, 16, 0.25);
 }
 
 .about-stat-icon,
@@ -502,12 +527,12 @@
 }
 
 .about-why-section {
-  padding-block: 96px 104px;
+  padding-block: 54px 104px;
 }
 
 .about-feature-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 15px;
 }
 
@@ -661,300 +686,6 @@
   margin-top: 17px;
 }
 
-.about-testimonials {
-  padding-block: 92px 105px;
-  background: var(--about-forest);
-  color: #fff;
-}
-
-.about-testimonials .about-shell {
-  max-width: 1020px;
-}
-
-.about-testimonial-heading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 25px;
-  margin-bottom: 40px;
-}
-
-.about-testimonial-heading h2 {
-  margin-bottom: 0;
-  color: #fff;
-  font-size: clamp(2.2rem, 4vw, 3.25rem);
-}
-
-.about-testimonial-heading h2 em,
-.about-offers-copy h2 em {
-  color: #d6e3cd;
-}
-
-.about-slider-controls {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding-bottom: 4px;
-  color: #d6e3cd;
-  font-size: 0.74rem;
-}
-
-.about-slider-controls i {
-  padding-inline: 4px;
-  color: rgba(255, 255, 255, 0.45);
-  font-style: normal;
-}
-
-.about-slider-controls button {
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 50%;
-  background: transparent;
-  color: #fff;
-  cursor: pointer;
-  font-size: 1rem;
-  transition: background 180ms ease, color 180ms ease;
-}
-
-.about-slider-controls button:hover {
-  background: #fff;
-  color: var(--about-forest);
-}
-
-.about-review-card {
-  min-height: 255px;
-  display: grid;
-  grid-template-columns: 90px 1fr 40px;
-  align-items: start;
-  gap: 18px;
-  padding: 38px 42px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.055);
-  animation: about-rise-in 350ms ease both;
-}
-
-.about-review-mark {
-  color: #9eb99b;
-  font-family: Georgia, serif;
-  font-size: 7rem;
-  line-height: 0.85;
-}
-
-.about-review-stars {
-  display: flex;
-  gap: 3px;
-  color: #d9bd73;
-}
-
-.about-review-stars svg {
-  fill: currentColor;
-}
-
-.about-review-content blockquote {
-  max-width: 720px;
-  margin: 16px 0 26px;
-  color: rgba(255, 255, 255, 0.92);
-  font-family: var(--font-heading, Georgia, serif);
-  font-size: clamp(1.22rem, 2.5vw, 1.8rem);
-  line-height: 1.45;
-}
-
-.about-review-author {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.about-review-avatar {
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 50%;
-  color: #e3ecdf;
-  font-family: var(--font-heading, Georgia, serif);
-  font-size: 1.1rem;
-}
-
-.about-review-author strong,
-.about-review-author small {
-  display: block;
-}
-
-.about-review-author strong {
-  color: #fff;
-  font-size: 0.8rem;
-}
-
-.about-review-author small {
-  margin-top: 3px;
-  color: #c0d0c1;
-  font-size: 0.71rem;
-}
-
-.about-review-index {
-  justify-self: end;
-  color: rgba(255, 255, 255, 0.47);
-  font-size: 0.75rem;
-}
-
-.about-review-empty {
-  min-height: 170px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 15px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #d3e4d3;
-}
-
-.about-review-empty p {
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 0.9rem;
-}
-
-.about-offers {
-  padding-block: 105px;
-}
-
-.about-offers-panel {
-  display: grid;
-  grid-template-columns: 0.72fr 1.28fr;
-  min-height: 350px;
-  background: var(--about-forest);
-}
-
-.about-offers-copy {
-  align-self: center;
-  padding: 52px 42px;
-  color: #fff;
-}
-
-.about-offers-copy h2 {
-  margin: 16px 0 13px;
-  color: #fff;
-  font-size: clamp(2rem, 3.4vw, 2.8rem);
-}
-
-.about-offers-copy > p {
-  max-width: 270px;
-  margin-bottom: 22px;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 0.84rem;
-  line-height: 1.65;
-}
-
-.about-offers-copy .about-button {
-  min-height: 45px;
-  font-size: 0.75rem;
-}
-
-.about-offer-list {
-  display: grid;
-  align-content: center;
-  gap: 12px;
-  padding: 25px;
-  background: var(--about-cream);
-}
-
-.about-offer-card {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 17px;
-  padding: 17px 19px;
-  border: 1px solid rgba(23, 63, 45, 0.1);
-  background: var(--about-paper);
-}
-
-.about-offer-badge {
-  min-width: 73px;
-  padding: 10px 8px;
-  background: #e8eee3;
-  color: var(--about-forest);
-  font-family: var(--font-heading, Georgia, serif);
-  font-size: 0.9rem;
-  text-align: center;
-}
-
-.about-offer-card-copy h3 {
-  margin: 0;
-  color: var(--about-forest);
-  font-family: var(--font-heading, Georgia, serif);
-  font-size: 1.12rem;
-  font-weight: 500;
-}
-
-.about-offer-card-copy > p {
-  display: -webkit-box;
-  overflow: hidden;
-  margin-top: 4px;
-  color: var(--about-muted);
-  font-size: 0.72rem;
-  line-height: 1.45;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.about-offer-validity {
-  display: block;
-  margin-top: 7px;
-  color: var(--about-green);
-  font-size: 0.66rem;
-  font-weight: 700;
-}
-
-.about-offer-price {
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-  margin-top: 8px;
-  color: var(--about-muted);
-  font-size: 0.75rem;
-}
-
-.about-offer-price strong {
-  color: var(--about-forest);
-  font-size: 0.84rem;
-}
-
-.about-offer-price small {
-  font-size: 0.65rem;
-  font-weight: 400;
-}
-
-.about-offer-code {
-  max-width: 105px;
-  overflow: hidden;
-  padding: 6px 8px;
-  border: 1px dashed rgba(23, 63, 45, 0.28);
-  color: var(--about-green);
-  font-size: 0.63rem;
-  font-weight: 700;
-  text-overflow: ellipsis;
-}
-
-.about-offer-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 35px;
-  background: var(--about-cream);
-  color: var(--about-green);
-}
-
-.about-offer-empty span {
-  max-width: 300px;
-  color: var(--about-muted);
-  font-size: 0.85rem;
-  line-height: 1.6;
-}
-
 .about-final-cta {
   min-height: 520px;
   position: relative;
@@ -1057,13 +788,6 @@
     min-height: 0;
   }
 
-  .about-offers-panel {
-    grid-template-columns: 0.8fr 1.2fr;
-  }
-
-  .about-offers-copy {
-    padding-inline: 28px;
-  }
 }
 
 @media (max-width: 700px) {
@@ -1147,8 +871,7 @@
   }
 
   .about-story-copy h2,
-  .about-section-heading h2,
-  .about-testimonial-heading h2 {
+  .about-section-heading h2 {
     font-size: clamp(2.25rem, 9vw, 3rem);
   }
 
@@ -1280,92 +1003,6 @@
     padding: 23px;
   }
 
-  .about-testimonials {
-    padding-block: 69px 74px;
-  }
-
-  .about-testimonial-heading {
-    align-items: start;
-    margin-bottom: 27px;
-  }
-
-  .about-slider-controls {
-    gap: 7px;
-    padding-top: 5px;
-  }
-
-  .about-slider-controls button {
-    width: 33px;
-    height: 33px;
-  }
-
-  .about-slider-controls span {
-    display: none;
-  }
-
-  .about-review-card {
-    grid-template-columns: 1fr 24px;
-    gap: 8px;
-    padding: 25px 21px;
-  }
-
-  .about-review-mark {
-    display: none;
-  }
-
-  .about-review-content blockquote {
-    font-size: 1.28rem;
-  }
-
-  .about-review-index {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .about-review-empty {
-    min-height: 140px;
-    padding-inline: 20px;
-    text-align: left;
-  }
-
-  .about-offers {
-    padding-block: 72px;
-  }
-
-  .about-offers-panel {
-    grid-template-columns: 1fr;
-  }
-
-  .about-offers-copy {
-    padding: 34px 27px;
-  }
-
-  .about-offers-copy h2 {
-    font-size: 2.45rem;
-  }
-
-  .about-offer-list {
-    gap: 9px;
-    padding: 13px;
-  }
-
-  .about-offer-card {
-    grid-template-columns: auto 1fr;
-    gap: 12px;
-    padding: 14px 12px;
-  }
-
-  .about-offer-code {
-    grid-column: 2;
-    justify-self: start;
-    max-width: 100%;
-  }
-
-  .about-offer-badge {
-    min-width: 64px;
-    font-size: 0.8rem;
-  }
-
   .about-final-cta {
     min-height: 480px;
     background-position: 58% center;
@@ -1403,9 +1040,6 @@
     height: 205px;
   }
 
-  .about-offers-copy {
-    padding-inline: 21px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1416,5 +1050,301 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 1000px) {
+  .about-feature-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.about-experience-finder {
+  padding-block: 105px 54px;
+}
+
+.about-experience-finder .about-section-heading > p {
+  max-width: 310px;
+  color: var(--about-muted);
+  font-size: 0.83rem;
+  line-height: 1.65;
+}
+
+.about-experience-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.about-experience-card {
+  min-height: 380px;
+  position: relative;
+  display: flex;
+  align-items: end;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--about-forest);
+  color: #fff;
+  text-decoration: none;
+  animation: about-card-in 560ms ease both;
+  animation-delay: calc(var(--card-order, 0) * 75ms);
+}
+
+.about-experience-card > img {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 750ms cubic-bezier(0.2, 0.65, 0.3, 1);
+}
+
+.about-experience-card:hover > img,
+.about-experience-card:focus-visible > img {
+  transform: scale(1.075);
+}
+
+.about-experience-shade {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(11, 34, 23, 0.02) 20%, rgba(11, 34, 23, 0.88) 100%);
+  transition: opacity 220ms ease;
+}
+
+.about-experience-card:hover .about-experience-shade {
+  opacity: 0.87;
+}
+
+.about-experience-icon {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: grid;
+  width: 43px;
+  height: 43px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 50%;
+  background: rgba(16, 47, 34, 0.25);
+  backdrop-filter: blur(7px);
+}
+
+.about-experience-copy {
+  display: grid;
+  gap: 9px;
+  padding: 22px;
+}
+
+.about-experience-copy > strong {
+  font-family: var(--font-heading, Georgia, serif);
+  font-size: 1.55rem;
+  font-weight: 500;
+}
+
+.about-experience-copy > small {
+  min-height: 40px;
+  color: rgba(255, 255, 255, 0.77);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.about-experience-copy > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: #e4ead9;
+  font-size: 0.72rem;
+  font-weight: 700;
+  transition: gap 180ms ease;
+}
+
+.about-experience-card:hover .about-experience-copy > span {
+  gap: 13px;
+}
+
+.about-journey {
+  padding-block: 105px 112px;
+}
+
+.about-journey-timeline {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 1080px;
+  margin: 52px auto 0;
+  position: relative;
+}
+
+.about-journey-timeline::before {
+  position: absolute;
+  top: 26px;
+  right: 12.5%;
+  left: 12.5%;
+  height: 1px;
+  content: '';
+  background: rgba(23, 63, 45, 0.2);
+}
+
+.about-journey-step {
+  position: relative;
+  z-index: 1;
+  padding: 0 22px;
+  text-align: center;
+  animation: about-card-in 550ms ease both;
+  animation-delay: calc(var(--card-order, 0) * 110ms);
+}
+
+.about-journey-marker {
+  width: 53px;
+  height: 53px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 18px;
+  border: 1px solid rgba(23, 63, 45, 0.2);
+  border-radius: 50%;
+  background: var(--about-paper);
+  color: var(--about-green);
+  box-shadow: 0 0 0 8px var(--about-paper);
+  transition: transform 220ms ease, background 220ms ease, color 220ms ease;
+}
+
+.about-journey-step:hover .about-journey-marker {
+  transform: translateY(-3px);
+  background: var(--about-forest);
+  color: #fff;
+}
+
+.about-journey-count {
+  color: #89998d;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.about-journey-step h3 {
+  margin: 7px 0 9px;
+  color: var(--about-forest);
+  font-family: var(--font-heading, Georgia, serif);
+  font-size: 1.42rem;
+  font-weight: 500;
+}
+
+.about-journey-step p {
+  max-width: 220px;
+  margin: 0 auto;
+  color: var(--about-muted);
+  font-size: 0.78rem;
+  line-height: 1.65;
+}
+
+@keyframes about-shimmer {
+  to { background-position-x: -220%; }
+}
+
+@media (max-width: 1000px) {
+  .about-experience-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .about-experience-card {
+    min-height: 340px;
+  }
+
+  .about-journey-step {
+    padding-inline: 14px;
+  }
+}
+
+@media (max-width: 700px) {
+  .about-experience-finder {
+    padding-block: 72px 42px;
+  }
+
+  .about-why-section {
+    padding-top: 42px;
+  }
+
+  .about-experience-finder .about-section-heading > p {
+    margin-top: 12px;
+  }
+
+  .about-experience-grid {
+    gap: 10px;
+  }
+
+  .about-experience-card {
+    min-height: 270px;
+  }
+
+  .about-experience-copy {
+    gap: 6px;
+    padding: 15px;
+  }
+
+  .about-experience-copy > strong {
+    font-size: 1.2rem;
+  }
+
+  .about-experience-copy > small {
+    min-height: 53px;
+    font-size: 0.68rem;
+  }
+
+  .about-experience-icon {
+    top: 12px;
+    right: 12px;
+    width: 37px;
+    height: 37px;
+  }
+
+  .about-journey-timeline {
+    grid-template-columns: 1fr;
+    gap: 0;
+    max-width: 480px;
+    margin-top: 37px;
+  }
+
+  .about-journey-timeline::before {
+    top: 28px;
+    bottom: 30px;
+    left: 26px;
+    width: 1px;
+    height: auto;
+  }
+
+  .about-journey-step {
+    display: grid;
+    grid-template-columns: 54px 1fr;
+    column-gap: 17px;
+    padding: 0 0 30px;
+    text-align: left;
+  }
+
+  .about-journey-marker {
+    grid-row: span 3;
+    margin: 0;
+  }
+
+  .about-journey-count {
+    align-self: end;
+  }
+
+  .about-journey-step h3 {
+    margin-top: 4px;
+  }
+
+  .about-journey-step p {
+    max-width: 100%;
+    margin: 0;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-experience-card,
+  .about-journey-step {
+    animation: none !important;
   }
 }

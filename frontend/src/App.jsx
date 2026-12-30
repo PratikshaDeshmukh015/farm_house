@@ -88,7 +88,7 @@ function App() {
           <Route path="/" element={<Home user={user} />} />
           <Route path="/farmhouses" element={<FarmHouseList user={user} />} />
           <Route path="/farmhouses/:id" element={<FarmHouseDetail user={user} />} />
-          <Route path="/about" element={<About />} />
+          <Route path="/about" element={<About user={user} />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/gallery/:farmhouseId" element={<Gallery />} />
           <Route path="/offers" element={<Offers />} />

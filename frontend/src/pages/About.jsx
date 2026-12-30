@@ -1,9 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
+  Armchair,
+  BriefcaseBusiness,
   CalendarCheck,
   Check,
+  HeartHandshake,
   Headset,
   Heart,
   House,
@@ -12,28 +15,42 @@ import {
   PartyPopper,
   Search,
   ShieldCheck,
+  Sparkles,
   Star,
+  Sun,
+  Trees,
+  Utensils,
   Users,
-  Wallet,
+  UserRound,
 } from 'lucide-react';
-import { discountAPI, farmhouseAPI, reviewAPI } from '../api/axiosInstance';
+import AnimatedNumber from '../components/AnimatedNumber';
+import GuestMemoryWall from '../components/GuestMemoryWall';
+import { bookingAPI, farmhouseAPI, reviewAPI } from '../api/axiosInstance';
+import { DEMO_GUEST_STORIES } from '../data/guestStories';
 import './About.css';
 
 const icons = {
   arrow: ArrowRight,
+  armchair: Armchair,
+  briefcase: BriefcaseBusiness,
   calendar: CalendarCheck,
   check: Check,
   heart: Heart,
+  heartHandshake: HeartHandshake,
   home: House,
   leaf: Leaf,
   lock: LockKeyhole,
   party: PartyPopper,
   search: Search,
   shield: ShieldCheck,
+  sparkles: Sparkles,
   star: Star,
   support: Headset,
+  sun: Sun,
+  trees: Trees,
+  dining: Utensils,
   users: Users,
-  wallet: Wallet,
+  user: UserRound,
 };
 
 function Icon({ name, size = 22, className = '' }) {
@@ -41,172 +58,100 @@ function Icon({ name, size = 22, className = '' }) {
   return <IconComponent aria-hidden="true" className={className} size={size} strokeWidth={1.7} />;
 }
 
-const escapeCategories = [
-  {
-    title: 'Family getaways',
-    description: 'Room to slow down, reconnect and make the little moments count.',
-    image: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=85',
-    icon: 'home',
-  },
-  {
-    title: 'Friends & parties',
-    description: 'Gather your favourite people for a change of scene and a little fun.',
-    image: 'https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?auto=format&fit=crop&w=900&q=85',
-    icon: 'party',
-  },
-  {
-    title: 'Romantic escapes',
-    description: 'Find a quiet corner of the countryside and make it yours.',
-    image: 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=900&q=85',
-    icon: 'heart',
-  },
-  {
-    title: 'Weekend relaxation',
-    description: 'Trade the everyday rush for fresh air, open skies and unhurried days.',
-    image: 'https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=900&q=85',
-    icon: 'leaf',
-  },
-];
-
 const features = [
-  { title: 'Verified farmhouses', text: 'Browse approved properties with clear details before you book.', icon: 'shield' },
-  { title: 'Easy online booking', text: 'Choose a stay and dates in a simple, guided booking flow.', icon: 'calendar' },
-  { title: 'Secure payments', text: 'Make your booking payment through the site’s integrated checkout.', icon: 'lock' },
-  { title: 'Exclusive offers', text: 'Find current discounts published by farmhouse owners.', icon: 'star' },
-  { title: 'Here when you need us', text: 'Reach our team for help with your farmhouse booking.', icon: 'support' },
-  { title: 'Clear, upfront pricing', text: 'See the listed farmhouse price before you confirm your stay.', icon: 'wallet' },
+  { title: 'Peaceful Nature', text: 'Slow mornings, open skies and the quiet comfort of being close to nature.', icon: 'trees' },
+  { title: 'Family Moments', text: 'Room to gather, play and make the kind of memories everyone takes home.', icon: 'users' },
+  { title: 'Luxury Comfort', text: 'Thoughtful spaces and modern comforts make every moment feel effortless.', icon: 'armchair' },
+  { title: 'Memorable Stays', text: 'Find a setting that turns a simple weekend into a story worth sharing.', icon: 'sparkles' },
 ];
 
-const bookingSteps = [
-  { title: 'Explore farmhouses', text: 'Browse approved stays and find the setting that feels right.', icon: 'search' },
-  { title: 'Choose your dates', text: 'Select your preferred dates and check availability.', icon: 'calendar' },
-  { title: 'Confirm your booking', text: 'Review your details and complete your booking securely.', icon: 'check' },
-  { title: 'Enjoy your stay', text: 'Arrive, settle in and make the most of your time away.', icon: 'leaf' },
+const escapeExperiences = [
+  {
+    title: 'Family Escape',
+    description: 'Space to play, unwind and make memories together.',
+    image: '/farmhouse%20images/1.jpeg',
+    icon: 'users',
+    category: 'BUDGET',
+  },
+  {
+    title: 'Romantic Getaway',
+    description: 'A private, peaceful setting made for two.',
+    image: '/banner-bg.jpg',
+    icon: 'heart',
+    category: 'LUXURY',
+  },
+  {
+    title: 'Friends Retreat',
+    description: 'Bring your favourite people together for a change of scene.',
+    image: '/farmhouse%20images/1.1.jpeg',
+    icon: 'party',
+    category: 'POOL',
+  },
+  {
+    title: 'Corporate Retreat',
+    description: 'Trade the boardroom for fresh air and a new perspective.',
+    image: '/farmhouse%20images/2.1.jpeg',
+    icon: 'briefcase',
+    category: 'ALL',
+  },
 ];
 
-function isOfferCurrentlyValid(discount) {
-  if (!discount || discount.isActive === false) return false;
-
-  const isFixed = discount.discountType === 'FIXED';
-  const hasValue = isFixed
-    ? Number(discount.discountValue) > 0
-    : Number(discount.discountPercent) > 0;
-  if (!hasValue) return false;
-
-  const usedCount = Number(discount.usedCount || 0);
-  const usageLimit = Number(discount.usageLimit || 0);
-  if (usageLimit > 0 && usedCount >= usageLimit) return false;
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  if (discount.validFrom && new Date(`${discount.validFrom}T00:00:00`) > today) return false;
-  if (discount.validTo && new Date(`${discount.validTo}T00:00:00`) < today) return false;
-  return true;
-}
-
-function getOfferPrice(discount, farmhouse) {
-  const price = Number(farmhouse?.pricePerDay);
-  if (!Number.isFinite(price) || price <= 0) return null;
-  if (discount.minBookingAmount && price < Number(discount.minBookingAmount)) return null;
-
-  const rawSaving = discount.discountType === 'FIXED'
-    ? Number(discount.discountValue || 0)
-    : Math.min(
-      price * Number(discount.discountPercent || 0) / 100,
-      Number(discount.maxDiscountAmount) > 0 ? Number(discount.maxDiscountAmount) : Infinity,
-    );
-  const discountedPrice = Math.max(0, Math.round(price - Math.min(price, rawSaving)));
-  return { original: price, discounted: discountedPrice };
-}
-
-function formatCurrency(value) {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
-function formatOfferValue(discount) {
-  return discount.discountType === 'FIXED'
-    ? `${formatCurrency(discount.discountValue)} off`
-    : `${Number(discount.discountPercent)}% off`;
-}
-
-function formatValidity(discount) {
-  if (!discount.validTo) return 'Limited-time offer';
-  return `Valid until ${new Date(`${discount.validTo}T00:00:00`).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })}`;
-}
-
-function AnimatedNumber({ value }) {
-  const elementRef = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
-  const [displayValue, setDisplayValue] = useState(0);
-
-  useEffect(() => {
-    const element = elementRef.current;
-    if (!element || value == null) return undefined;
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        setIsVisible(true);
-        observer.disconnect();
-      }
-    }, { threshold: 0.35 });
-
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [value]);
-
-  useEffect(() => {
-    if (!isVisible || value == null) return undefined;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const frame = requestAnimationFrame(() => setDisplayValue(value));
-      return () => cancelAnimationFrame(frame);
-    }
-
-    let frame;
-    const startedAt = performance.now();
-    const duration = 1100;
-    const animate = (now) => {
-      const progress = Math.min((now - startedAt) / duration, 1);
-      setDisplayValue(Math.round(value * (1 - (1 - progress) ** 3)));
-      if (progress < 1) frame = requestAnimationFrame(animate);
-    };
-
-    frame = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(frame);
-  }, [isVisible, value]);
-
+function ExperienceFinder() {
   return (
-    <span ref={elementRef}>
-      {value == null ? '—' : new Intl.NumberFormat('en-IN').format(displayValue)}
-    </span>
+    <section className="about-experience-finder about-shell" aria-labelledby="about-experience-title">
+      <div className="about-section-heading">
+        <div>
+          <span className="about-eyebrow"><Icon name="leaf" size={16} /> Find your kind of getaway</span>
+          <h2 id="about-experience-title">What Kind of Escape<br /><em>Are You Dreaming Of?</em></h2>
+        </div>
+        <p>Choose the mood. We’ll take you to stays that fit.</p>
+      </div>
+      <div className="about-experience-grid">
+        {escapeExperiences.map((experience, index) => (
+          <Link
+            className="about-experience-card"
+            key={experience.title}
+            to={`/farmhouses?category=${experience.category}`}
+            style={{ '--card-order': index }}
+          >
+            <img src={experience.image} alt="" loading="lazy" />
+            <span className="about-experience-shade" />
+            <span className="about-experience-icon"><Icon name={experience.icon} size={20} /></span>
+            <span className="about-experience-copy">
+              <strong>{experience.title}</strong>
+              <small>{experience.description}</small>
+              <span>Explore stays <Icon name="arrow" size={15} /></span>
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
 
-function About() {
+function About({ user }) {
+  const navigate = useNavigate();
   const [farmhouseCount, setFarmhouseCount] = useState(null);
   const [farmhouses, setFarmhouses] = useState([]);
   const [reviews, setReviews] = useState([]);
-  const [offers, setOffers] = useState([]);
-  const [activeStep, setActiveStep] = useState(0);
-  const [activeReview, setActiveReview] = useState(0);
+  const [isDemoReviews, setIsDemoReviews] = useState(false);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [eligibleBookings, setEligibleBookings] = useState([]);
+  const [eligibilityLoading, setEligibilityLoading] = useState(false);
+  const [eligibilityError, setEligibilityError] = useState('');
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewSubmitError, setReviewSubmitError] = useState('');
+  const [reviewSubmitSuccess, setReviewSubmitSuccess] = useState('');
   const [farmhouseError, setFarmhouseError] = useState('');
   const [reviewError, setReviewError] = useState('');
-  const [offerError, setOfferError] = useState('');
 
   useEffect(() => {
     let isCurrent = true;
 
     async function loadAboutData() {
-      const [farmhouseResult, offerResult] = await Promise.allSettled([
+      const [farmhouseResult] = await Promise.allSettled([
         farmhouseAPI.getAllFarmHouses(0, 100),
-        discountAPI.getActiveDiscounts(),
       ]);
       if (!isCurrent) return;
 
@@ -222,19 +167,14 @@ function About() {
         setFarmhouseError('Farmhouse statistics are temporarily unavailable.');
       }
 
-      if (offerResult.status === 'fulfilled' && offerResult.value.data?.success) {
-        const liveOffers = Array.isArray(offerResult.value.data.discounts)
-          ? offerResult.value.data.discounts.filter(isOfferCurrentlyValid)
-          : [];
-        setOffers(liveOffers);
-      } else {
-        setOfferError('Current offers could not be loaded. Please try again later.');
-      }
-
       if (listings.length === 0) {
-        setReviewError(farmhouseResult.status === 'fulfilled'
-          ? 'Guest stories will appear here as reviews are shared.'
-          : 'Guest reviews are temporarily unavailable.');
+        const farmhouseRequestFailed = farmhouseResult.status !== 'fulfilled' || !farmhouseResult.value.data?.success;
+        if (farmhouseRequestFailed) setReviewError('Guest reviews are temporarily unavailable.');
+        if (import.meta.env.DEV) {
+          setReviews(DEMO_GUEST_STORIES);
+          setIsDemoReviews(true);
+        }
+        setReviewsLoading(false);
         return;
       }
 
@@ -243,19 +183,29 @@ function About() {
       );
       if (!isCurrent) return;
 
+      const hasReviewRequestErrors = reviewResults.some((result) => (
+        result.status === 'rejected'
+        || !result.value.data?.success
+        || !Array.isArray(result.value.data.reviews)
+      ));
       const availableReviews = reviewResults.flatMap((result, index) => (
         result.status === 'fulfilled' && result.value.data?.success && Array.isArray(result.value.data.reviews)
           ? result.value.data.reviews.map((review) => ({
             ...review,
             farmhouseName: listings[index].name,
+            farmhouseLocation: listings[index].location,
+            farmhouseImage: listings[index].imageUrl,
           }))
           : []
       ));
-      setReviews(availableReviews);
-      if (reviewResults.some((result) => result.status === 'rejected')) {
+      const useDemoReviews = import.meta.env.DEV && availableReviews.length === 0;
+      setReviews(useDemoReviews ? DEMO_GUEST_STORIES : availableReviews);
+      setIsDemoReviews(useDemoReviews);
+      setReviewsLoading(false);
+      if (hasReviewRequestErrors) {
         setReviewError('Some guest reviews could not be loaded.');
-      } else if (availableReviews.length === 0) {
-        setReviewError('Guest stories will appear here as reviews are shared.');
+      } else {
+        setReviewError('');
       }
     }
 
@@ -265,8 +215,43 @@ function About() {
     };
   }, []);
 
+  useEffect(() => {
+    let isCurrent = true;
+    async function loadCompletedBookings() {
+      if (!user?.id || user.role !== 'CUSTOMER') {
+        setEligibleBookings([]);
+        return;
+      }
+      setEligibilityLoading(true);
+      setEligibilityError('');
+      try {
+        const response = await bookingAPI.getUserBookings(user.id);
+        if (!isCurrent) return;
+        if (!response.data?.success) throw new Error(response.data?.message || 'Completed stays could not be verified.');
+        const bookings = Array.isArray(response.data?.bookings) ? response.data.bookings : [];
+        setEligibleBookings(bookings.filter((booking) => booking.status === 'COMPLETED'));
+      } catch (error) {
+        if (isCurrent) setEligibilityError(error.message || 'We could not verify your completed stays right now. Please try again later.');
+      } finally {
+        if (isCurrent) setEligibilityLoading(false);
+      }
+    }
+    loadCompletedBookings();
+    return () => {
+      isCurrent = false;
+    };
+  }, [user?.id, user?.role]);
+
   const farmhouseById = new Map(farmhouses.map((farmhouse) => [String(farmhouse.id), farmhouse]));
-  const testimonial = reviews.length ? reviews[activeReview % reviews.length] : null;
+  const eligibleFarmhouses = Array.from(new Map(eligibleBookings.map((booking) => [
+    String(booking.farmHouseId),
+    {
+      id: booking.farmHouseId,
+      name: booking.farmHouseName || farmhouseById.get(String(booking.farmHouseId))?.name || `Farmhouse #${booking.farmHouseId}`,
+      location: booking.farmHouseLocation || farmhouseById.get(String(booking.farmHouseId))?.location || '',
+      imageUrl: farmhouseById.get(String(booking.farmHouseId))?.imageUrl || '',
+    },
+  ])).values());
   const stats = [
     {
       label: 'Farmhouses to explore',
@@ -284,8 +269,61 @@ function About() {
     { label: 'Customer satisfaction', value: null, icon: 'star', note: 'A platform-wide rating isn’t available yet' },
   ];
 
-  const moveReview = (direction) => {
-    setActiveReview((current) => (current + direction + reviews.length) % reviews.length);
+  const scrollToStory = (event) => {
+    event.preventDefault();
+    document.getElementById('our-story')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const openReviewForm = () => {
+    setReviewSubmitError('');
+    setReviewSubmitSuccess('');
+    if (!user) {
+      navigate('/login', { state: { redirectTo: '/about' } });
+      return;
+    }
+    if (!eligibleFarmhouses.length) {
+      setReviewSubmitError(eligibilityError || 'A completed stay is required before you can share a review.');
+      return;
+    }
+    setReviewModalOpen(true);
+  };
+
+  const closeReviewForm = () => setReviewModalOpen(false);
+
+  const submitReview = async (story) => {
+    setReviewSubmitError('');
+    setReviewSubmitSuccess('');
+    setReviewSubmitting(true);
+    try {
+      const response = await reviewAPI.createReview({
+        farmHouseId: Number(story.farmhouseId),
+        rating: story.rating,
+        comment: story.description,
+      }, user.id);
+      if (!response.data?.success || !response.data.review) {
+        throw new Error(response.data?.message || 'Your review could not be submitted.');
+      }
+      const selectedFarmhouse = eligibleFarmhouses.find((farmhouse) => String(farmhouse.id) === String(story.farmhouseId));
+      const submittedReview = {
+        ...response.data.review,
+        farmhouseName: selectedFarmhouse?.name || 'Farmhouse stay',
+        farmhouseLocation: selectedFarmhouse?.location || '',
+        farmhouseImage: selectedFarmhouse?.imageUrl || '',
+        title: story.title,
+        guestCategory: story.guestCategory,
+        profileImage: story.profileImage,
+      };
+      setReviews((current) => [submittedReview, ...(isDemoReviews ? [] : current)]
+        .sort((left, right) => new Date(right.createdAt || 0) - new Date(left.createdAt || 0)));
+      setIsDemoReviews(false);
+      setReviewSubmitSuccess('Your rating and experience are saved. The title, category and photo are local previews for this session.');
+      return true;
+    } catch (error) {
+      setReviewSubmitError(error.response?.data?.message || error.message || 'Your review could not be submitted. Please try again.');
+      return false;
+    } finally {
+      setReviewSubmitting(false);
+    }
   };
 
   return (
@@ -302,11 +340,11 @@ function About() {
             <Link className="about-button about-button-cream" to="/farmhouses">
               Explore farmhouses <Icon name="arrow" size={18} />
             </Link>
-            <a className="about-button about-button-outline" href="#our-story">Learn more</a>
+            <a className="about-button about-button-outline" href="#our-story" onClick={scrollToStory}>Learn more</a>
           </div>
           <div className="about-hero-note"><span /> Thoughtfully found stays. Naturally better weekends.</div>
         </div>
-        <a className="about-scroll-cue" href="#our-story" aria-label="Scroll to our story">
+        <a className="about-scroll-cue" href="#our-story" aria-label="Scroll to our story" onClick={scrollToStory}>
           <span />
         </a>
       </section>
@@ -361,42 +399,14 @@ function About() {
         </div>
       </section>
 
-      <section className="about-escapes about-shell">
-        <div className="about-section-heading">
-          <div>
-            <span className="about-eyebrow"><Icon name="leaf" size={16} /> Find your kind of getaway</span>
-            <h2>Discover your <em>perfect escape.</em></h2>
-          </div>
-          <Link className="about-text-link about-all-stays-link" to="/farmhouses">
-            Browse all farmhouses <Icon name="arrow" size={18} />
-          </Link>
-        </div>
-        <div className="about-escape-grid">
-          {escapeCategories.map((category, index) => (
-            <article className="about-escape-card" key={category.title}>
-              <Link to="/farmhouses" className="about-escape-image" aria-label={`Explore ${category.title}`}>
-                <img src={category.image} alt="" loading="lazy" />
-                <span className="about-escape-number">0{index + 1}</span>
-                <span className="about-escape-icon"><Icon name={category.icon} size={20} /></span>
-              </Link>
-              <div className="about-escape-copy">
-                <h3>{category.title}</h3>
-                <p>{category.description}</p>
-                <Link to="/farmhouses" className="about-card-link">
-                  Explore stays <Icon name="arrow" size={16} />
-                </Link>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+      <ExperienceFinder />
 
       <section className="about-why-section">
         <div className="about-shell">
           <div className="about-section-heading about-section-heading-centered">
-            <span className="about-eyebrow"><Icon name="leaf" size={16} /> Good to know</span>
-            <h2>Thoughtful details. <em>Peace of mind.</em></h2>
-            <p>Everything you need to make your next escape a little easier.</p>
+            <span className="about-eyebrow"><Icon name="leaf" size={16} /> Why guests love us</span>
+            <h2>More than a place to stay.<br /><em>A feeling to take home.</em></h2>
+            <p>Little luxuries, thoughtful spaces and the freedom to reconnect.</p>
           </div>
           <div className="about-feature-grid">
             {features.map((feature, index) => (
@@ -410,139 +420,54 @@ function About() {
         </div>
       </section>
 
-      <section className="about-journey about-shell">
+      <section className="about-journey about-shell" aria-labelledby="about-journey-title">
         <div className="about-section-heading about-section-heading-centered">
-          <span className="about-eyebrow"><Icon name="leaf" size={16} /> A few easy steps</span>
-          <h2>From “let’s go” to <em>checked in.</em></h2>
-          <p>Your next break is closer than you think.</p>
+          <span className="about-eyebrow"><Icon name="leaf" size={16} /> The good times ahead</span>
+          <h2 id="about-journey-title">Your Journey to <em>Happiness.</em></h2>
+          <p>Four little steps to a stay you’ll remember.</p>
         </div>
-        <div className="about-journey-layout">
-          <div className="about-timeline" role="tablist" aria-label="Booking steps">
-            {bookingSteps.map((step, index) => (
-              <button
-                className={`about-step ${activeStep === index ? 'is-active' : ''}`}
-                key={step.title}
-                type="button"
-                role="tab"
-                aria-selected={activeStep === index}
-                aria-controls="about-step-detail"
-                onClick={() => setActiveStep(index)}
-              >
-                <span className="about-step-marker">{String(index + 1).padStart(2, '0')}</span>
-                <span className="about-step-title">{step.title}</span>
-              </button>
-            ))}
-          </div>
-          <div className="about-step-detail" id="about-step-detail" role="tabpanel">
-            <span className="about-step-detail-icon"><Icon name={bookingSteps[activeStep].icon} size={28} /></span>
-            <span className="about-step-kicker">STEP {String(activeStep + 1).padStart(2, '0')}</span>
-            <h3>{bookingSteps[activeStep].title}</h3>
-            <p>{bookingSteps[activeStep].text}</p>
-            {activeStep === 0 && (
-              <Link className="about-text-link" to="/farmhouses">
-                Find a farmhouse <Icon name="arrow" size={18} />
-              </Link>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <section className="about-testimonials">
-        <div className="about-shell">
-          <div className="about-testimonial-heading">
-            <div>
-              <span className="about-eyebrow about-eyebrow-light"><Icon name="heart" size={16} /> Notes from the countryside</span>
-              <h2>Guest stories,<br /><em>straight from the stay.</em></h2>
-            </div>
-            {reviews.length > 1 && (
-              <div className="about-slider-controls">
-                <button type="button" onClick={() => moveReview(-1)} aria-label="Previous review">←</button>
-                <span>{String((activeReview % reviews.length) + 1).padStart(2, '0')} <i>/</i> {String(reviews.length).padStart(2, '0')}</span>
-                <button type="button" onClick={() => moveReview(1)} aria-label="Next review">→</button>
-              </div>
-            )}
-          </div>
-          {testimonial ? (
-            <article className="about-review-card" aria-live="polite">
-              <div className="about-review-mark">“</div>
-              <div className="about-review-content">
-                <div className="about-review-stars" aria-label={`${testimonial.rating} out of 5 stars`}>
-                  {Array.from({ length: Math.max(0, Math.min(5, Number(testimonial.rating) || 0)) }, (_, index) => (
-                    <Icon name="star" key={index} size={16} />
-                  ))}
-                </div>
-                <blockquote>{testimonial.comment}</blockquote>
-                <div className="about-review-author">
-                  <span className="about-review-avatar" aria-hidden="true">
-                    {(testimonial.userName || 'Guest').trim().charAt(0).toUpperCase()}
-                  </span>
-                  <span><strong>{testimonial.userName || 'Guest'}</strong><small>{testimonial.farmhouseName}</small></span>
-                </div>
-              </div>
-              <span className="about-review-index">{String((activeReview % reviews.length) + 1).padStart(2, '0')}</span>
+        <div className="about-journey-timeline">
+          {[
+            { title: 'Discover', text: 'Explore beautiful farmhouses and find a place that sparks your imagination.', icon: 'search' },
+            { title: 'Choose', text: 'Find your perfect stay, with the people and details that matter to you.', icon: 'check' },
+            { title: 'Experience', text: 'Settle in, slow down and enjoy a countryside escape made for you.', icon: 'leaf' },
+            { title: 'Remember', text: 'Take home new stories and moments you’ll want to relive.', icon: 'heart' },
+          ].map((step, index) => (
+            <article className="about-journey-step" key={step.title} style={{ '--card-order': index }}>
+              <span className="about-journey-marker"><Icon name={step.icon} size={22} /></span>
+              <span className="about-journey-count">0{index + 1}</span>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
             </article>
-          ) : (
-            <div className="about-review-empty" role="status">
-              <Icon name="heart" size={25} />
-              <p>{reviewError || 'Loading guest stories…'}</p>
-            </div>
-          )}
+          ))}
         </div>
       </section>
 
-      <section className="about-offers about-shell">
-        <div className="about-offers-panel">
-          <div className="about-offers-copy">
-            <span className="about-eyebrow about-eyebrow-light"><Icon name="star" size={16} /> A little something extra</span>
-            <h2>Your dream stay,<br /><em>at a better price.</em></h2>
-            <p>Discover current savings on your next farmhouse escape.</p>
-            <Link to="/offers" className="about-button about-button-cream">
-              View offers <Icon name="arrow" size={18} />
-            </Link>
-          </div>
-          {offerError ? (
-            <div className="about-offer-empty" role="status">
-              <Icon name="leaf" size={25} /><span>{offerError}</span>
-            </div>
-          ) : offers.length ? (
-            <div className="about-offer-list">
-              {offers.map((offer) => {
-                const price = getOfferPrice(offer, farmhouseById.get(String(offer.farmhouseId)));
-                return (
-                  <article className="about-offer-card" key={offer.id}>
-                    <span className="about-offer-badge">{formatOfferValue(offer)}</span>
-                    <div className="about-offer-card-copy">
-                      <h3>{offer.title}</h3>
-                      <p>{offer.description || offer.specialOffer || 'Save on a countryside stay with this active offer.'}</p>
-                      <span className="about-offer-validity">{formatValidity(offer)}</span>
-                      {price && (
-                        <span className="about-offer-price">
-                          <s>{formatCurrency(price.original)}</s>
-                          <strong>{formatCurrency(price.discounted)} <small>/ night</small></strong>
-                        </span>
-                      )}
-                    </div>
-                    {offer.discountCode && <span className="about-offer-code">{offer.discountCode}</span>}
-                  </article>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="about-offer-empty" role="status">
-              <Icon name="leaf" size={25} /><span>No active offers at the moment. Check back soon.</span>
-            </div>
-          )}
-        </div>
-      </section>
+      <GuestMemoryWall
+        reviews={reviews}
+        loading={reviewsLoading}
+        error={reviewError}
+        user={user}
+        eligibleFarmhouses={eligibleFarmhouses}
+        eligibilityLoading={eligibilityLoading}
+        eligibilityError={eligibilityError}
+        reviewModalOpen={reviewModalOpen}
+        reviewSubmitting={reviewSubmitting}
+        reviewSubmitError={reviewSubmitError}
+        reviewSubmitSuccess={reviewSubmitSuccess}
+        onShare={openReviewForm}
+        onCloseReviewModal={closeReviewForm}
+        onSubmitReview={submitReview}
+      />
 
       <section className="about-final-cta">
         <div className="about-final-cta-shade" />
         <div className="about-shell about-final-cta-content">
           <span className="about-eyebrow about-eyebrow-light"><Icon name="leaf" size={16} /> Your time away starts here</span>
-          <h2>Escape the ordinary.<br /><em>Experience the extraordinary.</em></h2>
-          <p>Your perfect farmhouse getaway is just one booking away.</p>
+          <h2>Your Next Beautiful<br /><em>Escape Starts Here</em></h2>
+          <p>Discover beautiful farmhouses, enjoy peaceful surroundings and create unforgettable memories.</p>
           <Link to="/farmhouses" className="about-button about-button-cream">
-            Book your stay <Icon name="arrow" size={18} />
+            Explore Farmhouses <Icon name="arrow" size={18} />
           </Link>
         </div>
       </section>
